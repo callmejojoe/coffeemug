@@ -1,0 +1,111 @@
+.list {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.item {
+  background: var(--bg);
+  border-radius: var(--r-lg);
+  padding: var(--s-4);
+  box-shadow: var(--raised-md);
+  display: grid;
+  gap: var(--s-3);
+}
+
+.trigger {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--s-2) var(--s-3);
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    box-shadow var(--t-base) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+
+.trigger:hover {
+  box-shadow: var(--raised-xs);
+}
+
+.trigger:active {
+  box-shadow: var(--inset-xs);
+  transform: scale(0.99);
+}
+
+.trigger:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.questionGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: var(--inset-xs);
+  flex-shrink: 0;
+  transition:
+    background var(--t-base) var(--ease),
+    box-shadow var(--t-base) var(--ease);
+}
+
+.dotActive {
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-shadow);
+}
+
+.question {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.chevronChip {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: var(--raised-xs);
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition:
+    transform var(--t-base) var(--ease),
+    box-shadow var(--t-base) var(--ease),
+    color var(--t-base) var(--ease);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+  box-shadow: var(--inset-xs);
+  color: var(--text-primary);
+}
+
+.answerWell {
+  background: var(--bg);
+  border-radius: var(--r-md);
+  padding: var(--s-4) var(--s-5);
+  box-shadow: var(--inset-sm);
+}
+
+.answer {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}

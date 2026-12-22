@@ -1,0 +1,191 @@
+.card {
+  position: relative;
+  background: var(--bg);
+  border-radius: var(--r-xl);
+  padding: var(--s-4);
+  box-shadow: var(--raised-md);
+  display: grid;
+  gap: var(--s-4);
+  transition:
+    box-shadow var(--t-base) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+
+.card:hover {
+  box-shadow: var(--raised-lg);
+}
+
+.card:has(.cardLink:active) {
+  box-shadow: var(--inset-md);
+  transform: scale(0.99);
+}
+
+.mediaWrap {
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.card:hover .mediaWrap img {
+  transform: scale(1.02);
+}
+
+.body {
+  display: grid;
+  gap: var(--s-2);
+  padding: 0 var(--s-1);
+  text-align: left;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+/* Stretched link makes the entire card open the product page while keeping buttons independent */
+.cardLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cardLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-xl);
+  z-index: 1;
+}
+
+.cardLink:focus-visible {
+  outline: none;
+}
+
+.cardLink:focus-visible::after {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.price {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.stock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.accentDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-shadow);
+  flex-shrink: 0;
+}
+
+.description {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.actions {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+  padding-top: var(--s-1);
+}
+
+.actionBtn {
+  height: 44px;
+  padding: 0 var(--s-3);
+  background: var(--bg);
+  color: var(--text-primary);
+  border: none;
+  border-radius: var(--r-pill);
+  box-shadow: var(--raised-sm);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  cursor: pointer;
+  transition:
+    box-shadow var(--t-base) var(--ease),
+    color var(--t-base) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+
+.actionBtn:hover:not(:disabled) {
+  box-shadow: var(--raised-md);
+}
+
+.actionBtn:active:not(:disabled) {
+  box-shadow: var(--inset-sm);
+  transform: scale(0.98);
+}
+
+.actionBtn:focus-visible {
+  outline: none;
+  box-shadow:
+    var(--raised-sm),
+    0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.actionBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.actionBtnAdded {
+  box-shadow: var(--inset-sm);
+  color: var(--text-primary);
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--text-tertiary);
+  border-top-color: var(--accent);
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

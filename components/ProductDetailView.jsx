@@ -1,0 +1,263 @@
+"use client";
+
+import { useState } from "react";
+import { addToCart } from "@/lib/cart";
+import { formatMoney } from "@/lib/money";
+import { buildWhatsAppOrderUrl } from "@/lib/whatsapp";
+import {
+  CheckIcon,
+  MessageCircleIcon,
+  MinusIcon,
+  PlusIcon,
+} from "./Icons";
+import ProductCard from "./ProductCard";
+import ProductImage from "./ProductImage";
+import QuickViewModal from "./QuickViewModal";
+import styles from "./ProductDetailView.module.css";
+
+export default function ProductDetailView({ product, relatedProducts = [] }) {
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [qty, setQty] = useState(1);
+  const [cartState, setCartState] = useState("idle");
+  const [quickViewProduct, setQuickViewProduct] = useState(null);
+
+  const images = product.images || [];
+  const activeImage = images[activeImageIndex] || images[0];
+  const showStock = Number(product.stock) < 200000;
+  const maxQty = Math.max(1, Number(product.stock) || 1);
+
+  // Surround the expanded card on wide screens when at least 2 related items exist
+  const hasSideRails = relatedProducts.length >= 2;
+  const leftRail = hasSideRails ? relatedProducts.slice(0, 1) : [];
+  const rightRail = hasSideRails ? relatedProducts.slice(1, 2) : [];
+  const bottomMasonry = hasSideRails
+    ? relatedProducts.slice(2)
+    : relatedProducts;
+
+  function handleAddToCart() {
+    if (cartState === "adding") return;
+    setCartState("adding");
+    addToCart(product, qty);
+
+    window.setTimeout(() => {
+      setCartState("added");
+      window.setTimeout(() => setCartState("idle"), 1500);
+    }, 180);
+  }
+
+  const whatsappUrl = buildWhatsAppOrderUrl([
+    {
+      title: product.title,
+      priceMinor: product.priceMinor,
+      currency: product.currency,
+      qty,
+    },
+  ]);
+
+  return (
+    <div className={styles.stage}>
+      <div
+        className={`${styles.surroundGrid} ${
+          hasSideRails ? styles.surroundGridWithRails : ""
+        }`}
+      >
+        {hasSideRails ? (
+          <aside className={styles.sideRail} aria-label="Related listings">
+            {leftRail.map((item) => (
+              <ProductCard
+                key={item.id}
+                product={item}
+                onQuickView={setQuickViewProduct}
+              />
+            ))}
+          </aside>
+        ) : null}
+
+        <section className={styles.expandedCard} aria-label={product.title}>
+          <div className={styles.galleryCol}>
+            <ProductImage
+              src={activeImage?.url}
+              alt={activeImage?.alt || product.title}
+              sizes="(max-width: 760px) 92vw, 480px"
+              preload
+            />
+
+            {images.length > 1 ? (
+              <div
+                className={styles.thumbRow}
+                role="group"
+                aria-label="Product images"
+              >
+                {images.map((img, idx) => (
+                  <button
+                    key={`${img.url}-${idx}`}
+                    type="button"
+                    className={`${styles.thumbBtn} ${
+                      idx === activeImageIndex ? styles.thumbBtnActive : ""
+                    }`}
+                    onClick={() => setActiveImageIndex(idx)}
+                    aria-label={`View image ${idx + 1}`}
+                    aria-pressed={idx === activeImageIndex}
+                  >
+                    <ProductImage
+                      src={img.url}
+                      alt={img.alt || `${product.title} thumbnail ${idx + 1}`}
+                      fill
+                      sizes="64px"
+                      className={styles.thumbFrame}
+                    />
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+
+          <div className={styles.infoCol}>
+            <span className={styles.eyebrow}>
+              <span className={styles.accentDot} aria-hidden="true" />
+              CoffeeMug Listing
+            </span>
+
+            <h1 className={styles.title}>{product.title}</h1>
+
+            <div className={styles.metaRow}>
+              <span className={styles.price}>
+                {formatMoney(product.priceMinor, product.currency)}
+              </span>
+              {showStock ? (
+                <span className={styles.stock}>
+                  <span className={styles.accentDot} aria-hidden="true" />
+                  {product.stock} in stock
+                </span>
+              ) : null}
+            </div>
+
+            <div className={styles.descriptionWell}>
+              <p className={styles.description}>
+                {product.description ||
+                  "Available for direct order via WhatsApp or saved to your device cart."}
+              </p>
+            </div>
+
+            {product.tags?.length ? (
+              <span className={styles.srOnly}>
+                Tags: {product.tags.join(", ")}
+              </span>
+            ) : null}
+
+            <div className={styles.qtyRow}>
+              <span className={styles.qtyLabel}>Quantity</span>
+              <div className={styles.stepper}>
+                <button
+                  type="button"
+                  className={styles.stepBtn}
+                  onClick={() => setQty((prev) => Math.max(1, prev - 1))}
+                  disabled={qty <= 1}
+                  aria-label="Decrease quantity"
+                >
+                  <MinusIcon size={16} />
+                </button>
+                <span className={styles.qtyValue} aria-live="polite">
+                  {qty}
+                </span>
+                <button
+                  type="button"
+                  className={styles.stepBtn}
+                  onClick={() => setQty((prev) => Math.min(maxQty, prev + 1))}
+                  disabled={qty >= maxQty}
+                  aria-label="Increase quantity"
+                >
+                  <PlusIcon size={16} />
+                </button>
+              </div>
+            </div>
+
+            <div className={styles.actions}>
+              <button
+                type="button"
+                className={`${styles.secondaryBtn} ${
+                  cartState === "added" ? styles.secondaryBtnAdded : ""
+                }`}
+                onClick={handleAddToCart}
+                disabled={cartState === "adding"}
+              >
+                {cartState === "adding" ? (
+                  <>
+                    <span className={styles.spinner} aria-hidden="true" />
+                    <span>Adding...</span>
+                  </>
+                ) : cartState === "added" ? (
+                  <>
+                    <CheckIcon size={18} />
+                    <span>Added to cart</span>
+                  </>
+                ) : (
+                  <>
+                    <PlusIcon size={18} />
+                    <span>Add to cart</span>
+                  </>
+                )}
+              </button>
+
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.primaryBtn}
+              >
+                <MessageCircleIcon size={18} />
+                <span>Order now</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {hasSideRails ? (
+          <aside className={styles.sideRail} aria-label="More related listings">
+            {rightRail.map((item) => (
+              <ProductCard
+                key={item.id}
+                product={item}
+                onQuickView={setQuickViewProduct}
+              />
+            ))}
+          </aside>
+        ) : null}
+      </div>
+
+      {bottomMasonry.length > 0 ? (
+        <section className={styles.relatedSection} aria-label="More like this">
+          <div className={styles.relatedHeader}>
+            <h2 className={styles.relatedTitle}>More like this</h2>
+            <span className={styles.relatedCount}>
+              {relatedProducts.length} related
+            </span>
+          </div>
+
+          <div className={styles.masonry}>
+            {bottomMasonry.map((item) => (
+              <div key={item.id} className={styles.masonryItem}>
+                <ProductCard
+                  product={item}
+                  onQuickView={setQuickViewProduct}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : relatedProducts.length === 0 ? (
+        <div className={styles.emptyRelatedWell}>
+          <p className={styles.emptyRelatedText}>
+            More related listings will surround this card as new items are added
+            to the catalog.
+          </p>
+        </div>
+      ) : null}
+
+      <QuickViewModal
+        product={quickViewProduct}
+        onClose={() => setQuickViewProduct(null)}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,126 @@
+.page {
+  min-height: 100vh;
+  background: var(--bg);
+  padding: var(--s-5);
+}
+
+.shell {
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  display: grid;
+  gap: var(--s-7);
+}
+
+.navSkeleton {
+  height: 72px;
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  box-shadow: var(--raised-md);
+  padding: var(--s-3) var(--s-5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: var(--inset-xs);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.pill {
+  height: 28px;
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  box-shadow: var(--inset-xs);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.heroSkeleton {
+  background: var(--bg);
+  border-radius: var(--r-xl);
+  padding: var(--s-6);
+  box-shadow: var(--raised-lg);
+  display: grid;
+  gap: var(--s-6);
+}
+
+.stack {
+  display: grid;
+  gap: var(--s-4);
+  align-content: center;
+}
+
+.well {
+  background: var(--bg);
+  border-radius: var(--r-md);
+  padding: var(--s-5);
+  box-shadow: var(--inset-md);
+  min-height: 240px;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.masonry {
+  display: grid;
+  gap: var(--s-5);
+}
+
+.card {
+  background: var(--bg);
+  border-radius: var(--r-xl);
+  padding: var(--s-4);
+  box-shadow: var(--raised-md);
+  display: grid;
+  gap: var(--s-4);
+}
+
+.media {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--r-md);
+  background: var(--bg);
+  box-shadow: var(--inset-sm);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.mediaSquare {
+  aspect-ratio: 1 / 1;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 640px) {
+  .masonry {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px) {
+  .page {
+    padding: var(--s-7) var(--s-6);
+  }
+}
+
+@media (min-width: 860px) {
+  .heroSkeleton {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .masonry {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

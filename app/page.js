@@ -1,19 +1,32 @@
-import Image from "next/image";
+import { Suspense } from "react";
+import BackToTop from "@/components/BackToTop";
+import CatalogSection from "@/components/CatalogSection";
+import Footer from "@/components/Footer";
+import HeroSlideshow from "@/components/HeroSlideshow";
+import { CatalogSkeleton } from "@/components/LoadingSkeletons";
+import Navbar from "@/components/Navbar";
+import { getAvailableProducts } from "@/lib/queries";
 import styles from "./page.module.css";
-import { db } from "../db";
-import { items } from "../db/schema";
 
-async function getItems() {
-  "use cache";
-  return db.select().from(items);
+async function CatalogLoader() {
+  const products = await getAvailableProducts();
+  return <CatalogSection products={products} />;
 }
 
-export default async function Home() {
-  const list = await getItems();
-  return <pre>{JSON.stringify(list, null, 2)}</pre>;
+export default function HomePage() {
+  return (
+    <div className={styles.page}>
+      <Navbar variant="home" />
+
+      <HeroSlideshow />
+
+      <Suspense fallback={<CatalogSkeleton />}>
+        <CatalogLoader />
+      </Suspense>
+
+      <Footer />
+
+      <BackToTop />
+    </div>
+  );
 }
-
-
-
-
-

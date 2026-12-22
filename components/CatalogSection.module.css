@@ -1,0 +1,159 @@
+.section {
+  display: grid;
+  gap: var(--s-5);
+}
+
+.headerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+
+.headingGroup {
+  display: grid;
+  gap: var(--s-1);
+}
+
+.heading {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.subheading {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.countPill {
+  height: 36px;
+  padding: 0 var(--s-4);
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  box-shadow: var(--inset-xs);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.accentDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-shadow);
+  flex-shrink: 0;
+}
+
+.tagRail {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  overflow-x: auto;
+  padding: var(--s-2);
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  box-shadow: var(--inset-sm);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.tagRail::-webkit-scrollbar {
+  display: none;
+}
+
+.tagBtn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 var(--s-4);
+  border: none;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  cursor: pointer;
+  transition:
+    box-shadow var(--t-base) var(--ease),
+    color var(--t-base) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+
+.tagBtn:hover {
+  color: var(--text-primary);
+}
+
+.tagBtn:active {
+  box-shadow: var(--inset-xs);
+  transform: scale(0.98);
+}
+
+.tagBtn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.tagBtnActive {
+  background: var(--bg);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: var(--raised-xs);
+}
+
+.tagBtnActive:hover {
+  box-shadow: var(--raised-sm);
+}
+
+/* Padding inside each masonry item keeps raised card shadows unclipped inside CSS columns */
+.masonryGrid {
+  column-count: 1;
+  column-gap: 0;
+  margin: calc(-1 * var(--s-4));
+}
+
+.masonryItem {
+  break-inside: avoid;
+  padding: var(--s-4);
+}
+
+.emptyWell {
+  background: var(--bg);
+  border-radius: var(--r-lg);
+  padding: var(--s-6);
+  box-shadow: var(--inset-md);
+  display: grid;
+  gap: var(--s-2);
+  justify-items: start;
+}
+
+.emptyTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.emptyText {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+@media (min-width: 640px) {
+  .masonryGrid {
+    column-count: 2;
+  }
+}
+
+@media (min-width: 960px) {
+  .masonryGrid {
+    column-count: 3;
+  }
+}

@@ -1,0 +1,47 @@
+.btn {
+  position: fixed;
+  right: var(--s-5);
+  bottom: var(--s-5);
+  z-index: 35;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: none;
+  background: var(--bg);
+  color: var(--text-primary);
+  box-shadow: var(--raised-md);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition:
+    opacity var(--t-base) var(--ease),
+    transform var(--t-base) var(--ease),
+    box-shadow var(--t-base) var(--ease),
+    color var(--t-base) var(--ease);
+}
+
+.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.btn:hover {
+  box-shadow: var(--raised-lg);
+}
+
+.btn:active {
+  box-shadow: var(--inset-sm);
+  color: var(--accent);
+  transform: scale(0.96);
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow:
+    var(--raised-md),
+    0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+}

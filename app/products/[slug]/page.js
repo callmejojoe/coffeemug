@@ -1,0 +1,76 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import BackToTop from "@/components/BackToTop";
+import Footer from "@/components/Footer";
+import { ArrowLeftIcon } from "@/components/Icons";
+import { ProductPageSkeleton } from "@/components/LoadingSkeletons";
+import Navbar from "@/components/Navbar";
+import ProductDetailView from "@/components/ProductDetailView";
+import {
+  getAvailableProducts,
+  getProductBySlug,
+  getRelatedProducts,
+} from "@/lib/queries";
+import styles from "./page.module.css";
+
+export async function generateStaticParams() {
+  const products = await getAvailableProducts();
+  return products.map((product) => ({ slug: product.slug }));
+}
+
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
+
+  if (!product) {
+    return {
+      title: "Listing Not Found — CoffeeMug",
+    };
+  }
+
+  return {
+    title: `${product.title} — CoffeeMug`,
+    description:
+      product.description ||
+      "View listing details and order directly via WhatsApp on CoffeeMug.",
+  };
+}
+
+async function ProductContent({ params }) {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
+
+  if (!product) {
+    notFound();
+  }
+
+  const relatedProducts = await getRelatedProducts(product);
+
+  return (
+    <ProductDetailView product={product} relatedProducts={relatedProducts} />
+  );
+}
+
+export default function ProductPage({ params }) {
+  return (
+    <div className={styles.page}>
+      <Navbar variant="subpage" />
+
+      <div className={styles.breadcrumbRow}>
+        <Link href="/" className={styles.backLink}>
+          <ArrowLeftIcon size={16} />
+          <span>All listings</span>
+        </Link>
+      </div>
+
+      <Suspense fallback={<ProductPageSkeleton />}>
+        <ProductContent params={params} />
+      </Suspense>
+
+      <Footer />
+
+      <BackToTop />
+    </div>
+  );
+}
