@@ -44,94 +44,114 @@ export default function ProductCard({
     onQuickView?.(product);
   }
 
+  const quickViewLabel = `Quick view ${product.title}`;
+  const cartButtonLabel =
+    cartState === "adding"
+      ? `Adding ${product.title} to cart`
+      : cartState === "added"
+        ? `Added ${product.title} to cart`
+        : `Add to cart: ${product.title}`;
+  const cartButtonTitle =
+    cartState === "adding"
+      ? "Adding..."
+      : cartState === "added"
+        ? "Added to cart"
+        : "Add to cart";
+
   return (
-    <article
-      id={`piece-${product.slug}`}
-      className={styles.card}
-      data-tags={(product.tags || []).join(",")}
-    >
-      <div className={styles.mediaWrap}>
-        <ProductImage
-          src={primaryImage?.url}
-          alt={primaryImage?.alt || product.title}
-          sizes="(max-width: 640px) 92vw, (max-width: 960px) 46vw, 360px"
-          preload={preload}
-        />
-      </div>
+    <div className={styles.cardContainer}>
+      <article
+        id={`piece-${product.slug}`}
+        className={styles.card}
+        data-tags={(product.tags || []).join(",")}
+      >
+        <div className={styles.mediaWrap}>
+          <ProductImage
+            src={primaryImage?.url}
+            alt={primaryImage?.alt || product.title}
+            sizes="(max-width: 960px) 46vw, 360px"
+            preload={preload}
+          />
+        </div>
 
-      <div className={styles.body}>
-        <h3 className={styles.title}>
-          <Link
-            href={preview ? "#" : `/products/${product.slug}`}
-            prefetch={!preview}
-            className={styles.cardLink}
-            onClick={(event) => {
-              if (preview) event.preventDefault();
-            }}
-          >
-            {product.title}
-          </Link>
-        </h3>
+        <div className={styles.body}>
+          <h3 className={styles.title}>
+            <Link
+              href={preview ? "#" : `/products/${product.slug}`}
+              prefetch={!preview}
+              className={styles.cardLink}
+              onClick={(event) => {
+                if (preview) event.preventDefault();
+              }}
+            >
+              {product.title}
+            </Link>
+          </h3>
 
-        <div className={styles.metaRow}>
-          <span className={styles.price}>
-            {formatMoney(product.priceMinor, product.currency)}
-          </span>
-          {showStock ? (
-            <span className={styles.stock}>
-              <span className={styles.accentDot} aria-hidden="true" />
-              {product.stock} in stock
+          <div className={styles.metaRow}>
+            <span className={styles.price}>
+              {formatMoney(product.priceMinor, product.currency)}
+            </span>
+            {showStock ? (
+              <span className={styles.stock}>
+                <span className={styles.accentDot} aria-hidden="true" />
+                {product.stock} in stock
+              </span>
+            ) : null}
+          </div>
+
+          {product.description ? (
+            <p className={styles.description}>{product.description}</p>
+          ) : null}
+
+          {product.tags?.length ? (
+            <span className={styles.srOnly}>
+              Tags: {product.tags.join(", ")}
             </span>
           ) : null}
         </div>
 
-        {product.description ? (
-          <p className={styles.description}>{product.description}</p>
-        ) : null}
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className={styles.actionBtn}
+            onClick={handleQuickView}
+            aria-label={quickViewLabel}
+            title="Quick view"
+          >
+            <EyeIcon size={16} />
+            <span className={styles.actionLabel}>Quick view</span>
+          </button>
 
-        {product.tags?.length ? (
-          <span className={styles.srOnly}>
-            Tags: {product.tags.join(", ")}
-          </span>
-        ) : null}
-      </div>
-
-      <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.actionBtn}
-          onClick={handleQuickView}
-        >
-          <EyeIcon size={16} />
-          <span>Quick view</span>
-        </button>
-
-        <button
-          type="button"
-          className={`${styles.actionBtn} ${
-            cartState === "added" ? styles.actionBtnAdded : ""
-          }`}
-          onClick={handleAddToCart}
-          disabled={cartState === "adding"}
-        >
-          {cartState === "adding" ? (
-            <>
-              <span className={styles.spinner} aria-hidden="true" />
-              <span>Adding</span>
-            </>
-          ) : cartState === "added" ? (
-            <>
-              <CheckIcon size={16} />
-              <span>Added</span>
-            </>
-          ) : (
-            <>
-              <PlusIcon size={16} />
-              <span>Add to cart</span>
-            </>
-          )}
-        </button>
-      </div>
-    </article>
+          <button
+            type="button"
+            className={`${styles.actionBtn} ${
+              cartState === "added" ? styles.actionBtnAdded : ""
+            }`}
+            onClick={handleAddToCart}
+            disabled={cartState === "adding"}
+            aria-label={cartButtonLabel}
+            title={cartButtonTitle}
+          >
+            {cartState === "adding" ? (
+              <>
+                <span className={styles.spinner} aria-hidden="true" />
+                <span className={styles.actionLabel}>Adding</span>
+              </>
+            ) : cartState === "added" ? (
+              <>
+                <CheckIcon size={16} />
+                <span className={styles.actionLabel}>Added</span>
+              </>
+            ) : (
+              <>
+                <PlusIcon size={16} />
+                <span className={styles.actionLabel}>Add to cart</span>
+              </>
+            )}
+          </button>
+        </div>
+      </article>
+    </div>
   );
 }

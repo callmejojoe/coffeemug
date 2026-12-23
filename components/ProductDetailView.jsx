@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { addToCart } from "@/lib/cart";
 import { normalizeProductImages } from "@/lib/images";
 import { formatMoney } from "@/lib/money";
@@ -27,6 +27,7 @@ export default function ProductDetailView({
   const [qty, setQty] = useState(1);
   const [cartState, setCartState] = useState("idle");
   const [quickViewProduct, setQuickViewProduct] = useState(null);
+  const relatedHeadingId = useId();
 
   const images = normalizeProductImages(product.images, product.title);
   const totalImages = images.length;
@@ -83,19 +84,6 @@ export default function ProductDetailView({
           hasSideRails ? styles.surroundGridWithRails : ""
         }`}
       >
-        {hasSideRails ? (
-          <aside className={styles.sideRail} aria-label="Related listings">
-            {leftRail.map((item) => (
-              <ProductCard
-                key={item.id}
-                product={item}
-                onQuickView={setQuickViewProduct}
-                preview={preview}
-              />
-            ))}
-          </aside>
-        ) : null}
-
         <section className={styles.expandedCard} aria-label={product.title}>
           <div className={styles.galleryCol}>
             <ProductImage
@@ -275,49 +263,71 @@ export default function ProductDetailView({
           </div>
         </section>
 
-        {hasSideRails ? (
-          <aside className={styles.sideRail} aria-label="More related listings">
-            {rightRail.map((item) => (
-              <ProductCard
-                key={item.id}
-                product={item}
-                onQuickView={setQuickViewProduct}
-                preview={preview}
-              />
-            ))}
-          </aside>
+        {relatedProducts.length > 0 ? (
+          <section
+            className={styles.relatedSection}
+            aria-labelledby={relatedHeadingId}
+          >
+            <div className={styles.relatedHeader}>
+              <h2 id={relatedHeadingId} className={styles.relatedTitle}>
+                More like this
+              </h2>
+              <span className={styles.relatedCount}>
+                {relatedProducts.length} related
+              </span>
+            </div>
+
+            <div className={styles.masonry}>
+              {leftRail.map((item) => (
+                <div
+                  key={item.id}
+                  className={`${styles.masonryItem} ${styles.railItemLeft}`}
+                >
+                  <ProductCard
+                    product={item}
+                    onQuickView={setQuickViewProduct}
+                    preview={preview}
+                  />
+                </div>
+              ))}
+
+              {rightRail.map((item) => (
+                <div
+                  key={item.id}
+                  className={`${styles.masonryItem} ${styles.railItemRight}`}
+                >
+                  <ProductCard
+                    product={item}
+                    onQuickView={setQuickViewProduct}
+                    preview={preview}
+                  />
+                </div>
+              ))}
+
+              {bottomMasonry.length > 0 ? (
+                <div className={styles.bottomMasonryWrap}>
+                  {bottomMasonry.map((item) => (
+                    <div key={item.id} className={styles.masonryItem}>
+                      <ProductCard
+                        product={item}
+                        onQuickView={setQuickViewProduct}
+                        preview={preview}
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </section>
+        ) : !preview ? (
+          <div className={styles.emptyRelatedWell}>
+            <p className={styles.emptyRelatedText}>
+              More related listings will surround this card as new items are added
+              to the catalog.
+            </p>
+          </div>
         ) : null}
       </div>
-
-      {bottomMasonry.length > 0 ? (
-        <section className={styles.relatedSection} aria-label="More like this">
-          <div className={styles.relatedHeader}>
-            <h2 className={styles.relatedTitle}>More like this</h2>
-            <span className={styles.relatedCount}>
-              {relatedProducts.length} related
-            </span>
-          </div>
-
-          <div className={styles.masonry}>
-            {bottomMasonry.map((item) => (
-              <div key={item.id} className={styles.masonryItem}>
-                <ProductCard
-                  product={item}
-                  onQuickView={setQuickViewProduct}
-                  preview={preview}
-                />
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : relatedProducts.length === 0 && !preview ? (
-        <div className={styles.emptyRelatedWell}>
-          <p className={styles.emptyRelatedText}>
-            More related listings will surround this card as new items are added
-            to the catalog.
-          </p>
-        </div>
-      ) : null}
 
       <QuickViewModal
         key={quickViewProduct?.slug || "closed"}

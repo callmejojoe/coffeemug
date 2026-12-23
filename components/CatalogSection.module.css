@@ -1,5 +1,6 @@
 .section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-5);
 }
 
@@ -51,21 +52,68 @@
   flex-shrink: 0;
 }
 
-.tagRail {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  overflow-x: auto;
-  padding: var(--s-2);
+.tagBar {
+  position: relative;
+  min-width: 0;
   border-radius: var(--r-pill);
   background: var(--bg);
   box-shadow: var(--inset-sm);
+}
+
+.tagRail {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--s-2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-padding-inline: 36px;
+  padding: 10px var(--s-3);
+  border-radius: var(--r-pill);
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
 
 .tagRail::-webkit-scrollbar {
   display: none;
+}
+
+.tagRailFadeLeft {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 100%);
+}
+
+.tagRailFadeRight {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - 32px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - 32px),
+    transparent 100%
+  );
+}
+
+.tagRailFadeBoth {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 32px,
+    #000 calc(100% - 32px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 32px,
+    #000 calc(100% - 32px),
+    transparent 100%
+  );
 }
 
 .tagBtn {
@@ -78,6 +126,7 @@
   color: var(--text-secondary);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
@@ -113,16 +162,20 @@
   box-shadow: var(--raised-sm);
 }
 
+.railArrow {
+  display: none;
+}
+
 /* Padding inside each masonry item keeps raised card shadows unclipped inside CSS columns */
 .masonryGrid {
-  column-count: 1;
+  column-count: 2;
   column-gap: 0;
-  margin: calc(-1 * var(--s-4));
+  margin: calc(-1 * var(--s-3));
 }
 
 .masonryItem {
   break-inside: avoid;
-  padding: var(--s-4);
+  padding: var(--s-3);
 }
 
 .emptyWell {
@@ -149,6 +202,118 @@
 @media (min-width: 640px) {
   .masonryGrid {
     column-count: 2;
+    margin: calc(-1 * var(--s-4));
+  }
+
+  .masonryItem {
+    padding: var(--s-4);
+  }
+}
+
+@media (min-width: 640px) and (any-pointer: fine) {
+  .tagRail {
+    scroll-padding-inline: 64px;
+  }
+
+  .tagRailFadeLeft {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      transparent 28px,
+      #000 68px,
+      #000 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      transparent 28px,
+      #000 68px,
+      #000 100%
+    );
+  }
+
+  .tagRailFadeRight {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 68px),
+      transparent calc(100% - 28px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 68px),
+      transparent calc(100% - 28px),
+      transparent 100%
+    );
+  }
+
+  .tagRailFadeBoth {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      transparent 28px,
+      #000 68px,
+      #000 calc(100% - 68px),
+      transparent calc(100% - 28px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      transparent 28px,
+      #000 68px,
+      #000 calc(100% - 68px),
+      transparent calc(100% - 28px),
+      transparent 100%
+    );
+  }
+
+  .railArrow {
+    position: absolute;
+    top: calc(50% - 22px);
+    z-index: 2;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg);
+    color: var(--text-secondary);
+    box-shadow: var(--raised-sm);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition:
+      box-shadow var(--t-base) var(--ease),
+      color var(--t-base) var(--ease),
+      transform var(--t-fast) var(--ease);
+  }
+
+  .railArrow:hover {
+    box-shadow: var(--raised-md);
+    color: var(--text-primary);
+  }
+
+  .railArrow:active {
+    box-shadow: var(--inset-sm);
+    color: var(--accent);
+    transform: scale(0.96);
+  }
+
+  .railArrow:focus-visible {
+    outline: none;
+    box-shadow:
+      var(--raised-sm),
+      0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+  }
+
+  .railArrowLeft {
+    left: 10px;
+  }
+
+  .railArrowRight {
+    right: 10px;
   }
 }
 

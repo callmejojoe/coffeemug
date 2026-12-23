@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { isValidImageUrl } from "@/lib/images";
 import { MugIcon } from "./Icons";
 import styles from "./ProductImage.module.css";
 
@@ -16,8 +17,12 @@ export default function ProductImage({
   const [failedSrc, setFailedSrc] = useState(null);
   const [loadedSrc, setLoadedSrc] = useState(null);
 
-  const failed = !src || failedSrc === src;
-  const isLoaded = loadedSrc === src;
+  const normalizedSrc = typeof src === "string" ? src.trim() : "";
+  const failed =
+    !normalizedSrc ||
+    !isValidImageUrl(normalizedSrc) ||
+    failedSrc === normalizedSrc;
+  const isLoaded = loadedSrc === normalizedSrc;
 
   if (failed) {
     return (
@@ -41,26 +46,26 @@ export default function ProductImage({
       {!isLoaded ? <div className={styles.loadingShimmer} aria-hidden="true" /> : null}
       {fill ? (
         <Image
-          src={src}
+          src={normalizedSrc}
           alt={alt}
           fill
           sizes={sizes}
           preload={preload}
           className={styles.fillImg}
-          onLoad={() => setLoadedSrc(src)}
-          onError={() => setFailedSrc(src)}
+          onLoad={() => setLoadedSrc(normalizedSrc)}
+          onError={() => setFailedSrc(normalizedSrc)}
         />
       ) : (
         <Image
-          src={src}
+          src={normalizedSrc}
           alt={alt}
           width={800}
           height={800}
           sizes={sizes}
           preload={preload}
           className={styles.naturalImg}
-          onLoad={() => setLoadedSrc(src)}
-          onError={() => setFailedSrc(src)}
+          onLoad={() => setLoadedSrc(normalizedSrc)}
+          onError={() => setFailedSrc(normalizedSrc)}
         />
       )}
     </div>
