@@ -15,6 +15,13 @@
       "when": 1797975417429,
       "tag": "0001_fluffy_impossible_man",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798028498156,
+      "tag": "0002_late_ulik",
+      "breakpoints": true
     }
   ]
 }

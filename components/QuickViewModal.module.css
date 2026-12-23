@@ -94,6 +94,116 @@
 
 .mediaCol {
   width: 100%;
+  display: grid;
+  gap: var(--s-4);
+  align-content: start;
+}
+
+.galleryControls {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.galleryNavRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.galleryCounter {
+  height: 28px;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  box-shadow: var(--inset-xs);
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.galleryArrows {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.galleryArrowBtn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: var(--bg);
+  color: var(--text-primary);
+  box-shadow: var(--raised-sm);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    box-shadow var(--t-base) var(--ease),
+    color var(--t-base) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+
+.galleryArrowBtn:hover {
+  box-shadow: var(--raised-md);
+}
+
+.galleryArrowBtn:active {
+  box-shadow: var(--inset-sm);
+  color: var(--accent);
+  transform: scale(0.96);
+}
+
+.galleryArrowBtn:focus-visible {
+  outline: none;
+  box-shadow:
+    var(--raised-sm),
+    0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.thumbRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+.thumbBtn {
+  width: 56px;
+  height: 56px;
+  padding: 4px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  box-shadow: var(--raised-sm);
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    box-shadow var(--t-base) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+
+.thumbBtn:hover {
+  box-shadow: var(--raised-md);
+}
+
+.thumbBtn:active,
+.thumbBtnActive {
+  box-shadow: var(--inset-sm);
+  transform: scale(0.97);
+}
+
+.thumbBtn:focus-visible {
+  outline: none;
+  box-shadow:
+    var(--raised-sm),
+    0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.thumbFrame {
+  border-radius: var(--r-sm);
 }
 
 .detailsCol {

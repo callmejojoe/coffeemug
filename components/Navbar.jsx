@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/lib/cart";
 import { formatMoney } from "@/lib/money";
@@ -17,8 +17,9 @@ import ProductImage from "./ProductImage";
 import styles from "./Navbar.module.css";
 
 export default function Navbar({ variant = "home" }) {
-  const { items, isReady, totalCount, totalMinor, removeItem } = useCart();
+  const { items, isReady, totalCount, removeItem, syncItems } = useCart();
   const [cartOpen, setCartOpen] = useState(false);
+  const [reconcileMap, setReconcileMap] = useState({});
   const wrapRef = useRef(null);
 
   useEffect(() => {
@@ -38,6 +39,61 @@ export default function Navbar({ variant = "home" }) {
       window.removeEventListener("pointerdown", onPointerDown);
     };
   }, [cartOpen]);
+
+  const slugSignature = useMemo(
+    () => items.map((item) => item.slug).join("|"),
+    [items]
+  );
+
+  useEffect(() => {
+    if (!cartOpen || !isReady || items.length === 0) return;
+
+    let cancelled = false;
+    const controller = new AbortController();
+
+    async function verifyPopoverCart() {
+      try {
+        const res = await fetch("/api/cart/reconcile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items: items.map((item) => ({ slug: item.slug, qty: item.qty })),
+          }),
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+
+        const nextMap = {};
+        for (const entry of data.items || []) {
+          nextMap[entry.slug] = entry;
+        }
+        setReconcileMap(nextMap);
+        syncItems(data.items || []);
+      } catch {
+        // Keep local cart preview if offline
+      }
+    }
+
+    verifyPopoverCart();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartOpen, isReady, slugSignature]);
+
+  const activeSubtotalMinor = useMemo(
+    () =>
+      items.reduce((sum, item) => {
+        const status = reconcileMap[item.slug]?.status;
+        if (status === "deleted" || status === "unavailable") return sum;
+        return sum + (item.priceMinor || 0) * (item.qty || 0);
+      }, 0),
+    [items, reconcileMap]
+  );
 
   const showCartControl = variant !== "cart";
 
@@ -129,40 +185,63 @@ export default function Navbar({ variant = "home" }) {
                         No items added yet.
                       </p>
                     ) : (
-                      items.map((item) => (
-                        <div key={item.slug} className={styles.popoverItem}>
-                          <div className={styles.popoverThumb}>
-                            <ProductImage
-                              src={item.image}
-                              alt={item.title}
-                              fill
-                              sizes="44px"
-                              className={styles.popoverThumbFrame}
-                            />
-                          </div>
-                          <div className={styles.popoverItemInfo}>
-                            <Link
-                              href={`/products/${item.slug}`}
-                              className={styles.popoverItemTitle}
-                              onClick={() => setCartOpen(false)}
-                            >
-                              {item.title}
-                            </Link>
-                            <span className={styles.popoverItemMeta}>
-                              {item.qty} ×{" "}
-                              {formatMoney(item.priceMinor, item.currency)}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            className={styles.removeBtn}
-                            onClick={() => removeItem(item.slug)}
-                            aria-label={`Remove ${item.title} from cart`}
+                      items.map((item) => {
+                        const status = reconcileMap[item.slug]?.status;
+                        const isRemovedOrSold =
+                          status === "deleted" || status === "unavailable";
+
+                        return (
+                          <div
+                            key={item.slug}
+                            className={`${styles.popoverItem} ${
+                              isRemovedOrSold ? styles.popoverItemMuted : ""
+                            }`}
                           >
-                            <TrashIcon size={15} />
-                          </button>
-                        </div>
-                      ))
+                            <div className={styles.popoverThumb}>
+                              <ProductImage
+                                src={status === "deleted" ? "" : item.image}
+                                alt={item.title}
+                                fill
+                                sizes="44px"
+                                className={styles.popoverThumbFrame}
+                              />
+                            </div>
+                            <div className={styles.popoverItemInfo}>
+                              {isRemovedOrSold ? (
+                                <span className={styles.popoverItemTitleMuted}>
+                                  {item.title}
+                                </span>
+                              ) : (
+                                <Link
+                                  href={`/products/${item.slug}`}
+                                  className={styles.popoverItemTitle}
+                                  onClick={() => setCartOpen(false)}
+                                >
+                                  {item.title}
+                                </Link>
+                              )}
+                              <span className={styles.popoverItemMeta}>
+                                {status === "deleted"
+                                  ? "Listing removed"
+                                  : status === "unavailable"
+                                    ? "Sold out / unavailable"
+                                    : `${item.qty} × ${formatMoney(
+                                        item.priceMinor,
+                                        item.currency
+                                      )}`}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              className={styles.removeBtn}
+                              onClick={() => removeItem(item.slug)}
+                              aria-label={`Remove ${item.title} from cart`}
+                            >
+                              <TrashIcon size={15} />
+                            </button>
+                          </div>
+                        );
+                      })
                     )}
                   </div>
 
@@ -172,7 +251,7 @@ export default function Navbar({ variant = "home" }) {
                         <span>Subtotal</span>
                         <span>
                           {formatMoney(
-                            totalMinor,
+                            activeSubtotalMinor,
                             items[0]?.currency || "NGN"
                           )}
                         </span>

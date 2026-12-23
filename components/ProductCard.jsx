@@ -3,14 +3,21 @@
 import { useState } from "react";
 import Link from "next/link";
 import { addToCart } from "@/lib/cart";
+import { normalizeProductImages } from "@/lib/images";
 import { formatMoney } from "@/lib/money";
 import { CheckIcon, EyeIcon, PlusIcon } from "./Icons";
 import ProductImage from "./ProductImage";
 import styles from "./ProductCard.module.css";
 
-export default function ProductCard({ product, onQuickView, preload = false }) {
+export default function ProductCard({
+  product,
+  onQuickView,
+  preload = false,
+  preview = false,
+}) {
   const [cartState, setCartState] = useState("idle"); // 'idle' | 'adding' | 'added'
-  const primaryImage = product.images?.[0];
+  const images = normalizeProductImages(product.images, product.title);
+  const primaryImage = images[0];
   const showStock = Number(product.stock) < 200000;
 
   function handleAddToCart(event) {
@@ -19,7 +26,9 @@ export default function ProductCard({ product, onQuickView, preload = false }) {
     if (cartState === "adding") return;
 
     setCartState("adding");
-    addToCart(product, 1);
+    if (!preview) {
+      addToCart({ ...product, images }, 1);
+    }
 
     window.setTimeout(() => {
       setCartState("added");
@@ -53,9 +62,12 @@ export default function ProductCard({ product, onQuickView, preload = false }) {
       <div className={styles.body}>
         <h3 className={styles.title}>
           <Link
-            href={`/products/${product.slug}`}
-            prefetch={true}
+            href={preview ? "#" : `/products/${product.slug}`}
+            prefetch={!preview}
             className={styles.cardLink}
+            onClick={(event) => {
+              if (preview) event.preventDefault();
+            }}
           >
             {product.title}
           </Link>

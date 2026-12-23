@@ -3,32 +3,63 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { addToCart } from "@/lib/cart";
+import { normalizeProductImages } from "@/lib/images";
 import { formatMoney } from "@/lib/money";
-import { ArrowRightIcon, CheckIcon, CloseIcon, PlusIcon } from "./Icons";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckIcon,
+  CloseIcon,
+  PlusIcon,
+} from "./Icons";
 import ProductImage from "./ProductImage";
 import styles from "./QuickViewModal.module.css";
 
-export default function QuickViewModal({ product, onClose }) {
+export default function QuickViewModal({ product, onClose, preview = false }) {
   const [added, setAdded] = useState(false);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+
+  const images = product
+    ? normalizeProductImages(product.images, product.title)
+    : [];
+  const totalImages = images.length;
+  const safeIndex =
+    totalImages > 0 ? Math.min(activeImageIndex, totalImages - 1) : 0;
+  const activeImage = images[safeIndex];
 
   useEffect(() => {
     if (!product) return;
     const onKeyDown = (event) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        onClose();
+      } else if (event.key === "ArrowLeft" && totalImages > 1) {
+        setActiveImageIndex((prev) => (prev - 1 + totalImages) % totalImages);
+      } else if (event.key === "ArrowRight" && totalImages > 1) {
+        setActiveImageIndex((prev) => (prev + 1) % totalImages);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [product, onClose]);
+  }, [product, onClose, totalImages]);
 
   if (!product) return null;
 
   const showStock = Number(product.stock) < 200000;
-  const primaryImage = product.images?.[0];
 
   function handleAdd() {
-    addToCart(product, 1);
+    if (!preview) {
+      addToCart({ ...product, images }, 1);
+    }
     setAdded(true);
     window.setTimeout(() => setAdded(false), 1500);
+  }
+
+  function goPrev() {
+    setActiveImageIndex((prev) => (prev - 1 + totalImages) % totalImages);
+  }
+
+  function goNext() {
+    setActiveImageIndex((prev) => (prev + 1) % totalImages);
   }
 
   return (
@@ -62,10 +93,65 @@ export default function QuickViewModal({ product, onClose }) {
         <div className={styles.grid}>
           <div className={styles.mediaCol}>
             <ProductImage
-              src={primaryImage?.url}
-              alt={primaryImage?.alt || product.title}
+              src={activeImage?.url}
+              alt={activeImage?.alt || product.title}
               sizes="(max-width: 640px) 90vw, 340px"
             />
+
+            {totalImages > 1 ? (
+              <div className={styles.galleryControls}>
+                <div className={styles.galleryNavRow}>
+                  <span className={styles.galleryCounter}>
+                    {safeIndex + 1} / {totalImages}
+                  </span>
+                  <div className={styles.galleryArrows}>
+                    <button
+                      type="button"
+                      className={styles.galleryArrowBtn}
+                      onClick={goPrev}
+                      aria-label="Previous image"
+                    >
+                      <ArrowLeftIcon size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.galleryArrowBtn}
+                      onClick={goNext}
+                      aria-label="Next image"
+                    >
+                      <ArrowRightIcon size={16} />
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  className={styles.thumbRow}
+                  role="group"
+                  aria-label="Product gallery thumbnails"
+                >
+                  {images.map((img, idx) => (
+                    <button
+                      key={`${img.url}-${idx}`}
+                      type="button"
+                      className={`${styles.thumbBtn} ${
+                        idx === safeIndex ? styles.thumbBtnActive : ""
+                      }`}
+                      onClick={() => setActiveImageIndex(idx)}
+                      aria-label={`View image ${idx + 1}`}
+                      aria-pressed={idx === safeIndex}
+                    >
+                      <ProductImage
+                        src={img.url}
+                        alt={img.alt || `${product.title} thumbnail ${idx + 1}`}
+                        fill
+                        sizes="56px"
+                        className={styles.thumbFrame}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
 
           <div className={styles.detailsCol}>
@@ -113,15 +199,25 @@ export default function QuickViewModal({ product, onClose }) {
                 )}
               </button>
 
-              <Link
-                href={`/products/${product.slug}`}
-                prefetch={true}
-                className={styles.primaryBtn}
-                onClick={onClose}
-              >
-                <span>Open product page</span>
-                <ArrowRightIcon size={18} />
-              </Link>
+              {preview ? (
+                <button
+                  type="button"
+                  className={styles.primaryBtn}
+                  onClick={onClose}
+                >
+                  <span>Close preview</span>
+                </button>
+              ) : (
+                <Link
+                  href={`/products/${product.slug}`}
+                  prefetch={true}
+                  className={styles.primaryBtn}
+                  onClick={onClose}
+                >
+                  <span>Open product page</span>
+                  <ArrowRightIcon size={18} />
+                </Link>
+              )}
             </div>
           </div>
         </div>

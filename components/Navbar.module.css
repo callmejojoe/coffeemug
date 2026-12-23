@@ -245,6 +245,19 @@
   box-shadow: var(--raised-xs);
 }
 
+.popoverItemMuted {
+  box-shadow: var(--inset-xs);
+}
+
+.popoverItemTitleMuted {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .popoverThumb {
   width: 44px;
   height: 44px;

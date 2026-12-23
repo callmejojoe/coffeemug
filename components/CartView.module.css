@@ -55,6 +55,66 @@
   flex-shrink: 0;
 }
 
+.noticeCard {
+  background: var(--bg);
+  border-radius: var(--r-lg);
+  padding: var(--s-5);
+  box-shadow: var(--raised-md);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+
+.noticeCopy {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-width: 0;
+  flex: 1;
+}
+
+.noticeIconChip {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: var(--inset-sm);
+  color: var(--text-primary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.noticeTextGroup {
+  display: grid;
+  gap: var(--s-1);
+}
+
+.noticeTitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.noticeText {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.warningWell {
+  background: var(--bg);
+  border-radius: var(--r-md);
+  padding: var(--s-3) var(--s-4);
+  box-shadow: var(--inset-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
 .grid {
   display: grid;
   gap: var(--s-6);
@@ -73,6 +133,37 @@
   box-shadow: var(--raised-md);
   display: grid;
   gap: var(--s-4);
+}
+
+.itemCardUnavailable {
+  box-shadow: var(--inset-md);
+}
+
+.itemTitleMuted {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.statusPill {
+  width: fit-content;
+  height: 28px;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  box-shadow: var(--raised-xs);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.excludedNote {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-tertiary);
 }
 
 .itemMain {

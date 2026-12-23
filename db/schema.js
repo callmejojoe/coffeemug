@@ -17,7 +17,7 @@ export const products = pgTable("products", {
   currency: text("currency").notNull().default("NGN"),
   stock: integer("stock").notNull().default(0),
   isActive: boolean("is_active").notNull().default(true),
-  images: jsonb("images").$type().notNull().default([]),
+  images: text("images").array().notNull().default([]),
   tags: text("tags").array().notNull().default([]), // e.g. ["ceramic", "matte", "gift"]
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
@@ -32,7 +32,7 @@ export const orders = pgTable("orders", {
   customerEmail: text("customer_email"),
   deliveryNote: text("delivery_note"),
   channel: text("channel").notNull(), // 'whatsapp' | 'form'
-  itemsSnapshot: jsonb("items_snapshot").$type().notNull(),
+  itemsSnapshot: jsonb("items_snapshot").notNull(),
   totalMinor: integer("total_minor").notNull(),
   status: text("status").notNull().default("pending_handoff"),
   createdAt: timestamp("created_at", { withTimezone: true })
