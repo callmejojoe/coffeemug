@@ -15,13 +15,13 @@ export const metadata = {
 export default function LoginPage() {
   return (
     <div className={styles.page}>
-      <Navbar variant="subpage" />
+      {/* <Navbar variant="subpage" /> */}
 
       <main className={styles.main}>
         <LoginForm />
       </main>
 
-      <Footer />
+      {/* <Footer /> */}
     </div>
   );
 }
