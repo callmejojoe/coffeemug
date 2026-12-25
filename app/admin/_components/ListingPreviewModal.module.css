@@ -1,0 +1,225 @@
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: var(--scrim);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: var(--s-5);
+}
+
+.modal {
+  width: 100%;
+  max-width: 1180px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--bg);
+  border-radius: var(--r-xl);
+  padding: var(--s-6);
+  box-shadow: var(--raised-xl);
+  display: grid;
+  gap: var(--s-5);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+
+.headerLeft {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.eyebrow {
+  width: fit-content;
+  height: 28px;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  box-shadow: var(--inset-xs);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.accentDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-shadow);
+  flex-shrink: 0;
+}
+
+.title {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.headerRight {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4);
+}
+
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: var(--s-1);
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  box-shadow: var(--inset-sm);
+}
+
+.segmentBtn {
+  min-height: 44px;
+  padding: 0 var(--s-4);
+  border: none;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    box-shadow var(--t-base) var(--ease),
+    color var(--t-base) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+
+.segmentBtn:hover {
+  color: var(--text-primary);
+}
+
+.segmentBtn:active {
+  transform: scale(0.98);
+}
+
+.segmentBtn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.segmentBtnActive {
+  background: var(--bg);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: var(--raised-xs);
+}
+
+.closeBtn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: var(--bg);
+  color: var(--text-secondary);
+  box-shadow: var(--raised-sm);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    box-shadow var(--t-base) var(--ease),
+    color var(--t-base) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+
+.closeBtn:hover {
+  box-shadow: var(--raised-md);
+  color: var(--text-primary);
+}
+
+.closeBtn:active {
+  box-shadow: var(--inset-sm);
+  color: var(--accent);
+  transform: scale(0.98);
+}
+
+.closeBtn:focus-visible {
+  outline: none;
+  box-shadow:
+    var(--raised-sm),
+    0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.noticeWell {
+  background: var(--bg);
+  border-radius: var(--r-md);
+  padding: var(--s-3) var(--s-4);
+  box-shadow: var(--inset-sm);
+}
+
+.noticeText {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.section {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.sectionTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sectionHint {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.cardStage {
+  background: var(--bg);
+  border-radius: var(--r-lg);
+  padding: var(--s-6);
+  box-shadow: var(--inset-md);
+  display: grid;
+  place-items: center;
+}
+
+.cardSlot {
+  width: 100%;
+  max-width: 360px;
+}
+
+.groove {
+  width: 100%;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  box-shadow: var(--inset-xs);
+}
+
+.detailStage {
+  background: var(--bg);
+  border-radius: var(--r-lg);
+  padding: var(--s-5);
+  box-shadow: var(--inset-md);
+}
+
+@media (min-width: 640px) {
+  .detailStage {
+    padding: var(--s-6);
+  }
+}

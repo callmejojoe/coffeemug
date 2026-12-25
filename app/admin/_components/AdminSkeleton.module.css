@@ -1,0 +1,122 @@
+.page {
+  min-height: 100vh;
+  background: var(--bg);
+  padding: var(--s-5);
+}
+
+.shell {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  display: grid;
+  gap: var(--s-6);
+}
+
+.navSkeleton {
+  min-height: 72px;
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  box-shadow: var(--raised-md);
+  padding: var(--s-3) var(--s-5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+
+.navBrand {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: var(--inset-xs);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.pill {
+  height: 24px;
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  box-shadow: var(--inset-xs);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.headerCard {
+  background: var(--bg);
+  border-radius: var(--r-xl);
+  padding: var(--s-6);
+  box-shadow: var(--raised-lg);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-5);
+}
+
+.stack {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.list {
+  display: grid;
+  gap: var(--s-5);
+}
+
+.rowCard {
+  background: var(--bg);
+  border-radius: var(--r-lg);
+  padding: var(--s-5);
+  box-shadow: var(--raised-md);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+
+.rowLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  flex: 1;
+  min-width: 220px;
+}
+
+.thumb {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--r-md);
+  background: var(--bg);
+  box-shadow: var(--inset-sm);
+  flex-shrink: 0;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.rowRight {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 768px) {
+  .page {
+    padding: var(--s-6);
+  }
+}

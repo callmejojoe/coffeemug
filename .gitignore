@@ -47,4 +47,4 @@ NEUMORPHISM_DESIGN_STYLE.md
 plan.md
 
 # local-only admin (no auth yet)
-app/admin/
+#app/admin/ --nvm
