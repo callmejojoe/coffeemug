@@ -12,6 +12,8 @@ import {
   getProductBySlug,
   getRelatedProducts,
 } from "@/lib/queries";
+import { getShareImage } from "@/lib/images";
+import { getStoreSettings } from "@/lib/settings";
 import styles from "./page.module.css";
 
 export async function generateStaticParams() {
@@ -29,11 +31,23 @@ export async function generateMetadata({ params }) {
     };
   }
 
+  const { storeName } = await getStoreSettings();
+  const description =
+    product.description ||
+    "View listing details and order directly via WhatsApp.";
+  const cover = product.images[0];
+
   return {
     title: product.title,
-    description:
-      product.description ||
-      "View listing details and order directly via WhatsApp.",
+    description,
+    openGraph: {
+      type: "website",
+      siteName: storeName,
+      title: product.title,
+      description,
+      url: `/products/${slug}`,
+      images: cover ? getShareImage(cover) : "/opengraph-image",
+    },
   };
 }
 

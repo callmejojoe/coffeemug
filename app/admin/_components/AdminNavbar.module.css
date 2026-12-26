@@ -209,6 +209,8 @@
   box-shadow: var(--inset-sm);
   display: inline-flex;
   gap: var(--s-1);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .sectionLink {

@@ -51,11 +51,18 @@ You need Node.js 22 or newer and a Postgres database, such as a free
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | Postgres connection string. |
 | `BETTER_AUTH_SECRET` | Yes | Random string that signs admin sessions. Make one with `openssl rand -base64 32`. |
-| `BETTER_AUTH_URL` | Yes | The site's address, such as `http://localhost:3000`. Also used for product links in WhatsApp messages, so set it to the real domain in production. |
+| `BETTER_AUTH_URL` | Yes | The site's address, such as `http://localhost:3000`. Also used for product links in WhatsApp messages and for share previews, so set it to the real domain in production. |
 | `ADMIN_EMAIL` | Yes | The only account allowed into `/admin`. Use lowercase. |
+| `NEXT_PUBLIC_CF_BEACON_TOKEN` | No | Turns on [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/) for general traffic. Copy the `token` from the snippet Cloudflare gives you. |
 | `CLOUDINARY_URL` | For uploads | Copy it from your [Cloudinary](https://cloudinary.com) dashboard. It looks like `cloudinary://<api key>:<api secret>@<cloud name>`. Keep it private. |
 
 Without `CLOUDINARY_URL`, images can still be added by URL.
+
+## Analytics
+
+**Analytics** in the admin area shows revenue, top products, and how many
+product views turn into orders. A view is counted once per listing per browser
+tab, and your own visits aren't counted while you're signed in as the admin.
 
 ## Deploying
 

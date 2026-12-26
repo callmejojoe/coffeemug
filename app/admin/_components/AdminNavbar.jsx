@@ -17,6 +17,7 @@ import styles from "./AdminNavbar.module.css";
 const SECTIONS = [
   { id: "listings", label: "Listings", href: "/admin" },
   { id: "orders", label: "Orders", href: "/admin/orders" },
+  { id: "analytics", label: "Analytics", href: "/admin/analytics" },
   { id: "settings", label: "Settings", href: "/admin/settings" },
 ];
 

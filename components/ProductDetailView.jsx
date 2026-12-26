@@ -5,6 +5,7 @@ import { addToCart } from "@/lib/cart";
 import { isUnlimitedStock } from "@/lib/constants";
 import { normalizeProductImages } from "@/lib/images";
 import { formatMoney } from "@/lib/money";
+import { useTrackView } from "@/lib/track";
 import { useOrder } from "@/lib/use-order";
 import {
   AlertCircleIcon,
@@ -34,6 +35,7 @@ export default function ProductDetailView({
   const relatedHeadingId = useId();
   const { storeName } = useSettings();
   const { isOrdering, orderError, placedOrder, placeOrder } = useOrder();
+  useTrackView(preview ? null : product.slug);
 
   const images = normalizeProductImages(product.images, product.title);
   const totalImages = images.length;

@@ -5,7 +5,7 @@ import Link from "next/link";
 import BackToTop from "@/components/BackToTop";
 import Footer from "@/components/Footer";
 import { AlertCircleIcon } from "@/components/Icons";
-import { ORDER_STATUSES } from "@/lib/constants";
+import { ORDER_STATUSES, STORE_TIME_ZONE } from "@/lib/constants";
 import { formatMoney } from "@/lib/money";
 import { updateOrderStatusAction } from "../orders/actions";
 import AdminNavbar from "./AdminNavbar";
@@ -22,7 +22,7 @@ const STATUS_LABELS = {
 const dateFormat = new Intl.DateTimeFormat("en-NG", {
   dateStyle: "medium",
   timeStyle: "short",
-  timeZone: "Africa/Lagos", // same output on the server and in the browser
+  timeZone: STORE_TIME_ZONE, // same output on the server and in the browser
 });
 
 export default function OrdersManager({ initialOrders, limit }) {

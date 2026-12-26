@@ -52,6 +52,39 @@
   flex-shrink: 0;
 }
 
+.controlsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4);
+}
+
+.searchInput {
+  height: 52px;
+  padding: 0 var(--s-5);
+  background: var(--bg);
+  color: var(--text-primary);
+  border: none;
+  outline: none;
+  border-radius: var(--r-pill);
+  font-family: var(--font);
+  transition: box-shadow var(--t-base) var(--ease);
+  flex: 1 1 220px;
+  min-width: 0;
+  box-shadow: var(--inset-sm);
+  font-size: 16px; /* iOS zooms the page when a focused input is smaller */
+  font-weight: 500;
+}
+
+.searchInput::placeholder {
+  color: var(--text-tertiary);
+}
+
+.searchInput:focus-visible {
+  box-shadow:
+    var(--inset-sm),
+    0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
 .tagBar {
   position: relative;
   min-width: 0;
@@ -178,6 +211,14 @@
   padding: var(--s-3);
 }
 
+/* CSS columns fill top to bottom, so price order needs a grid to read in rows. */
+.sortedGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  margin: calc(-1 * var(--s-3));
+}
+
 .emptyWell {
   background: var(--bg);
   border-radius: var(--r-lg);
@@ -202,6 +243,10 @@
 @media (min-width: 640px) {
   .masonryGrid {
     column-count: 2;
+    margin: calc(-1 * var(--s-4));
+  }
+
+  .sortedGrid {
     margin: calc(-1 * var(--s-4));
   }
 
@@ -320,5 +365,9 @@
 @media (min-width: 960px) {
   .masonryGrid {
     column-count: 3;
+  }
+
+  .sortedGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

@@ -4,7 +4,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftIcon, ArrowRightIcon } from "./Icons";
 import ProductCard from "./ProductCard";
 import QuickViewModal from "./QuickViewModal";
+import SortMenu from "./SortMenu";
 import styles from "./CatalogSection.module.css";
+
+const SORTS = [
+  { id: "newest", label: "Newest" }, // the order products arrive in
+  { id: "price-asc", label: "Price: low to high" },
+  { id: "price-desc", label: "Price: high to low" },
+];
+
+function matchesSearch(product, words) {
+  const haystack = [product.title, product.description, ...(product.tags || [])]
+    .join(" ")
+    .toLowerCase();
+  return words.every((word) => haystack.includes(word));
+}
 
 export default function CatalogSection({
   products,
@@ -13,6 +27,8 @@ export default function CatalogSection({
   showTagRail = true,
 }) {
   const [activeTag, setActiveTag] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sort, setSort] = useState("newest");
   const [quickViewProduct, setQuickViewProduct] = useState(null);
   const [scrollState, setScrollState] = useState({
     canScrollLeft: false,
@@ -31,11 +47,17 @@ export default function CatalogSection({
   }, [products]);
 
   const filteredProducts = useMemo(() => {
-    if (activeTag === "all") return products;
-    return products.filter((product) =>
-      (product.tags || []).includes(activeTag)
+    const words = searchQuery.toLowerCase().split(/\s+/).filter(Boolean);
+    const matches = products.filter(
+      (product) =>
+        (activeTag === "all" || (product.tags || []).includes(activeTag)) &&
+        matchesSearch(product, words)
     );
-  }, [products, activeTag]);
+    if (sort === "newest") return matches;
+    const direction = sort === "price-asc" ? 1 : -1;
+    return matches.sort((a, b) => direction * (a.priceMinor - b.priceMinor));
+  }, [products, activeTag, searchQuery, sort]);
+  const trimmedQuery = searchQuery.trim();
 
   const updateScrollState = useCallback(() => {
     const rail = tagRailRef.current;
@@ -133,7 +155,7 @@ export default function CatalogSection({
           <p className={styles.subheading}>{subtitle}</p>
         </div>
 
-        <span className={styles.countPill}>
+        <span className={styles.countPill} role="status">
           <span className={styles.accentDot} aria-hidden="true" />
           <span>
             {filteredProducts.length}{" "}
@@ -141,6 +163,26 @@ export default function CatalogSection({
           </span>
         </span>
       </div>
+
+      {products.length > 0 ? (
+        <div className={styles.controlsRow}>
+          <input
+            type="search"
+            className={styles.searchInput}
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search listings..."
+            aria-label="Search listings"
+          />
+
+          <SortMenu
+            label="Sort listings"
+            options={SORTS}
+            value={sort}
+            onChange={setSort}
+          />
+        </div>
+      ) : null}
 
       {showTagRail && allTags.length > 0 ? (
         <div className={styles.tagBar}>
@@ -214,13 +256,19 @@ export default function CatalogSection({
         <div className={styles.emptyWell}>
           <p className={styles.emptyTitle}>No listings found</p>
           <p className={styles.emptyText}>
-            {activeTag === "all"
-              ? "Nothing is listed right now. Check back soon."
-              : `No listings match the "${activeTag}" tag.`}
+            {trimmedQuery
+              ? `Nothing matches "${trimmedQuery}"${
+                  activeTag === "all" ? "" : ` in the "${activeTag}" tag`
+                }.`
+              : activeTag === "all"
+                ? "Nothing is listed right now. Check back soon."
+                : `No listings match the "${activeTag}" tag.`}
           </p>
         </div>
       ) : (
-        <div className={styles.masonryGrid}>
+        <div
+          className={sort === "newest" ? styles.masonryGrid : styles.sortedGrid}
+        >
           {filteredProducts.map((product, index) => (
             <div key={product.id} className={styles.masonryItem}>
               <ProductCard

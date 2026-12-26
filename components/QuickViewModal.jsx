@@ -6,6 +6,7 @@ import { addToCart } from "@/lib/cart";
 import { isUnlimitedStock } from "@/lib/constants";
 import { normalizeProductImages } from "@/lib/images";
 import { formatMoney } from "@/lib/money";
+import { useTrackView } from "@/lib/track";
 import {
   AlertCircleIcon,
   ArrowLeftIcon,
@@ -20,6 +21,7 @@ import styles from "./QuickViewModal.module.css";
 export default function QuickViewModal({ product, onClose, preview = false }) {
   const [cartState, setCartState] = useState("idle"); // 'idle' | 'added' | 'full'
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  useTrackView(preview ? null : product?.slug);
 
   const images = product
     ? normalizeProductImages(product.images, product.title)

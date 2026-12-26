@@ -1,12 +1,15 @@
 import {
   pgTable,
+  bigint,
   bigserial,
   text,
   integer,
   boolean,
+  date,
   jsonb,
   timestamp,
   check,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -41,6 +44,20 @@ export const orders = pgTable("orders", {
     .notNull()
     .defaultNow(),
 });
+
+// One row per listing per day, counted by lib/product-stats.js. There is no
+// foreign key, so deleting a listing doesn't change past totals.
+export const productStats = pgTable(
+  "product_stats",
+  {
+    productId: bigint("product_id", { mode: "number" }).notNull(),
+    day: date("day").notNull(), // in STORE_TIME_ZONE
+    views: integer("views").notNull().default(0),
+    cartAdds: integer("cart_adds").notNull().default(0),
+    whatsappTaps: integer("whatsapp_taps").notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.productId, table.day] })]
+);
 
 // One row (id = 1) holding everything editable at /admin/settings.
 export const settings = pgTable(
