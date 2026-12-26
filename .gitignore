@@ -47,6 +47,9 @@ todo-25-12-26.txt
 todo-26-12-26.txt
 NEUMORPHISM_DESIGN_STYLE.md
 plan.md
+report.md
+report02.md
+todo-re-report.txt
 
 # local-only admin (no auth yet)
 #app/admin/ --nvm

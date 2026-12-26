@@ -199,24 +199,17 @@
   display: none;
 }
 
-/* Padding inside each masonry item keeps raised card shadows unclipped inside CSS columns */
-.masonryGrid {
-  column-count: 2;
-  column-gap: 0;
-  margin: calc(-1 * var(--s-3));
-}
-
-.masonryItem {
-  break-inside: avoid;
-  padding: var(--s-3);
-}
-
-/* CSS columns fill top to bottom, so price order needs a grid to read in rows. */
-.sortedGrid {
+/* lib/use-masonry.js closes the gaps between cards of different heights. */
+.grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   margin: calc(-1 * var(--s-3));
+}
+
+.gridItem {
+  position: relative;
+  padding: var(--s-3);
 }
 
 .emptyWell {
@@ -227,6 +220,44 @@
   display: grid;
   gap: var(--s-2);
   justify-items: start;
+}
+
+.pillBtn {
+  min-height: 48px;
+  margin-top: var(--s-3);
+  padding: 0 var(--s-6);
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  box-shadow: var(--raised-sm);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.pillBtn:hover {
+  box-shadow: var(--raised-md);
+}
+
+.pillBtn:focus-visible {
+  outline: none;
+  box-shadow:
+    var(--raised-sm),
+    0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.loadMore {
+  display: grid;
+  justify-items: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.emptyTitle,
+.emptyText {
+  overflow-wrap: anywhere;
 }
 
 .emptyTitle {
@@ -241,16 +272,11 @@
 }
 
 @media (min-width: 640px) {
-  .masonryGrid {
-    column-count: 2;
+  .grid {
     margin: calc(-1 * var(--s-4));
   }
 
-  .sortedGrid {
-    margin: calc(-1 * var(--s-4));
-  }
-
-  .masonryItem {
+  .gridItem {
     padding: var(--s-4);
   }
 }
@@ -363,11 +389,7 @@
 }
 
 @media (min-width: 960px) {
-  .masonryGrid {
-    column-count: 3;
-  }
-
-  .sortedGrid {
+  .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

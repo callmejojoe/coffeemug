@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
+import { signCloudinaryParams } from "@/lib/cloudinary";
 import { parseCloudinaryUrl } from "@/lib/cloudinary-url.mjs";
 import { isAdmin } from "@/lib/require-admin";
 
@@ -24,11 +24,7 @@ export async function POST(request) {
     return NextResponse.json({ error: "Nothing to sign" }, { status: 400 });
   }
 
-  const toSign = Object.keys(params)
-    .sort()
-    .map((key) => `${key}=${params[key]}`)
-    .join("&");
-  const signature = createHash("sha1").update(toSign + secret).digest("hex");
-
-  return NextResponse.json({ signature });
+  return NextResponse.json({
+    signature: signCloudinaryParams(params, secret),
+  });
 }

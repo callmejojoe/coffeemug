@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import BackToTop from "@/components/BackToTop";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Footer from "@/components/Footer";
 import {
   AlertCircleIcon,
@@ -13,59 +13,23 @@ import {
 } from "@/components/Icons";
 import ProductImage from "@/components/ProductImage";
 import { MAX_SLIDES, SOCIAL_PLATFORMS } from "@/lib/constants";
-import { isValidImageUrl, isVideoUrl } from "@/lib/images";
+import { focusFirstError } from "@/lib/focus-first-error";
+import { imageUrlError, isValidImageUrl, isVideoUrl } from "@/lib/images";
+import { moveItem } from "@/lib/move-item";
+import { useDragReorder } from "@/lib/use-drag-reorder";
+import { useUploads } from "@/lib/use-uploads";
 import { saveSettingsAction } from "../settings/actions";
 import AdminNavbar from "./AdminNavbar";
+import DragHandle from "./DragHandle";
 import MediaUploadButton from "./MediaUploadButton";
+import PasswordForm from "./PasswordForm";
+import { Field, Section } from "./SettingsFields";
 import shared from "./AdminDashboard.module.css";
+import dragStyles from "./DragHandle.module.css";
 import formStyles from "./ProductFormEditor.module.css";
 import styles from "./SettingsForm.module.css";
 
 const EMPTY_SLIDE = { url: "", alt: "", label: "", caption: "" };
-
-function Field({ id, label, value, onChange, error, hint, multiline, ...rest }) {
-  const Input = multiline ? "textarea" : "input";
-  const note = error || hint;
-  return (
-    <div className={formStyles.field}>
-      <label htmlFor={`settings-${id}`} className={formStyles.label}>
-        {label}
-      </label>
-      <Input
-        id={`settings-${id}`}
-        className={multiline ? formStyles.textarea : formStyles.input}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-invalid={Boolean(error)}
-        aria-describedby={note ? `settings-${id}-note` : undefined}
-        {...rest}
-      />
-      {note ? (
-        <span
-          id={`settings-${id}-note`}
-          className={error ? formStyles.fieldError : formStyles.helperText}
-        >
-          {note}
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
-function Section({ title, hint, action, children }) {
-  return (
-    <section className={styles.section} aria-label={title}>
-      <div className={formStyles.sectionHeader}>
-        <div>
-          <h2 className={styles.sectionTitle}>{title}</h2>
-          {hint ? <p className={formStyles.helperText}>{hint}</p> : null}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 export default function SettingsForm({ initialSettings }) {
   const [form, setForm] = useState(initialSettings);
@@ -74,6 +38,8 @@ export default function SettingsForm({ initialSettings }) {
   const [formError, setFormError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+  const formRef = useRef(null);
+  const uploads = useUploads();
 
   const isDirty = JSON.stringify(form) !== JSON.stringify(saved);
 
@@ -108,14 +74,10 @@ export default function SettingsForm({ initialSettings }) {
     );
   }
 
-  function moveSlide(index, direction) {
-    changeSlides((slides) => {
-      const next = [...slides];
-      const [moved] = next.splice(index, 1);
-      next.splice(index + direction, 0, moved);
-      return next;
-    });
+  function moveSlide(from, to) {
+    changeSlides((slides) => moveItem(slides, from, to));
   }
+  const { listRef, draggedIndex, startDrag } = useDragReorder(moveSlide);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -130,9 +92,14 @@ export default function SettingsForm({ initialSettings }) {
         setSaved(result.settings);
         setFieldErrors({});
         setJustSaved(true);
+        uploads.clean();
       } else {
-        setFieldErrors(result.fieldErrors || {});
-        setFormError(result.error);
+        flushSync(() => {
+          setIsSaving(false); // fields can't take focus while disabled
+          setFieldErrors(result.fieldErrors || {});
+          setFormError(result.error);
+        });
+        focusFirstError(formRef.current);
       }
     } catch {
       setFormError("Could not save settings. Try again.");
@@ -174,7 +141,12 @@ export default function SettingsForm({ initialSettings }) {
           ) : null}
         </section>
 
-        <form className={styles.form} onSubmit={handleSubmit} noValidate>
+        <form
+          ref={formRef}
+          className={styles.form}
+          onSubmit={handleSubmit}
+          noValidate
+        >
           <Section title="Profile">
             <div className={formStyles.twoCol}>
               <Field {...bind("storeName")} label="Store name *" required />
@@ -221,7 +193,10 @@ export default function SettingsForm({ initialSettings }) {
                 <MediaUploadButton
                   label="Upload"
                   isIcon={isIcon}
-                  onUploaded={(url) => setField(key, url)}
+                  onUploaded={(url) => {
+                    uploads.track(url);
+                    setField(key, url);
+                  }}
                   onError={setFormError}
                   disabled={isSaving}
                 />
@@ -238,12 +213,13 @@ export default function SettingsForm({ initialSettings }) {
                   label="Upload media"
                   multiple
                   allowVideo
-                  onUploaded={(url) =>
-                    changeSlides((slides) => [
-                      ...slides,
-                      { ...EMPTY_SLIDE, url },
-                    ])
-                  }
+                  maxFiles={MAX_SLIDES - form.slides.length}
+                  onUploaded={(url) => {
+                    uploads.track(url);
+                    changeSlides((slides) =>
+                      [...slides, { ...EMPTY_SLIDE, url }].slice(0, MAX_SLIDES)
+                    );
+                  }}
                   onError={setFormError}
                   disabled={isSaving || form.slides.length >= MAX_SLIDES}
                 />
@@ -267,93 +243,110 @@ export default function SettingsForm({ initialSettings }) {
               </span>
             ) : null}
 
-            {form.slides.map((slide, index) => {
-              const name = `Slide ${index + 1}`;
-              return (
-                <div key={index} className={styles.slide}>
-                  <div className={styles.slideThumb}>
-                    {isVideoUrl(slide.url) && isValidImageUrl(slide.url) ? (
-                      <video
-                        src={slide.url}
-                        className={styles.slideVideo}
-                        muted
-                        playsInline
-                        preload="metadata"
-                        aria-label={`${name} preview`}
+            <div ref={listRef} className={styles.slides}>
+              {form.slides.map((slide, index) => {
+                const name = `Slide ${index + 1}`;
+                return (
+                  <div
+                    key={index}
+                    className={`${styles.slide} ${
+                      draggedIndex === index ? dragStyles.dragged : ""
+                    }`}
+                  >
+                    {form.slides.length > 1 ? (
+                      <DragHandle
+                        onPointerDown={(event) => startDrag(event, index)}
                       />
-                    ) : (
-                      <ProductImage
-                        src={slide.url}
-                        alt={`${name} preview`}
-                        fill
-                        sizes="120px"
-                      />
-                    )}
-                  </div>
+                    ) : null}
+                    <div className={styles.slideThumb}>
+                      {isVideoUrl(slide.url) && isValidImageUrl(slide.url) ? (
+                        <video
+                          src={slide.url}
+                          className={styles.slideVideo}
+                          muted
+                          playsInline
+                          preload="metadata"
+                          aria-label={`${name} preview`}
+                        />
+                      ) : (
+                        <ProductImage
+                          src={slide.url}
+                          alt={`${name} preview`}
+                          fill
+                          sizes="120px"
+                        />
+                      )}
+                    </div>
 
-                  <div className={styles.slideFields}>
-                    {[
-                      ["url", "URL"],
-                      ["label", "Title"],
-                      ["caption", "Caption"],
-                      ["alt", "Description for screen readers"],
-                    ].map(([key, label]) => (
-                      <input
-                        key={key}
-                        type={key === "url" ? "url" : "text"}
-                        className={formStyles.input}
-                        value={slide[key]}
-                        onChange={(event) =>
-                          updateSlide(index, { [key]: event.target.value })
+                    <div className={styles.slideFields}>
+                      {[
+                        ["url", "URL"],
+                        ["label", "Title"],
+                        ["caption", "Caption"],
+                        ["alt", "Description for screen readers"],
+                      ].map(([key, label]) => (
+                        <input
+                          key={key}
+                          type={key === "url" ? "url" : "text"}
+                          className={formStyles.input}
+                          value={slide[key]}
+                          onChange={(event) =>
+                            updateSlide(index, { [key]: event.target.value })
+                          }
+                          placeholder={label}
+                          aria-label={`${name} ${label}`}
+                          aria-invalid={
+                            key === "url" &&
+                            Boolean(fieldErrors.slides && slide.url.trim()) &&
+                            Boolean(imageUrlError(slide.url))
+                          }
+                          disabled={isSaving}
+                        />
+                      ))}
+                    </div>
+
+                    <div className={formStyles.imageControls}>
+                      <button
+                        type="button"
+                        className={formStyles.iconBtn}
+                        onClick={() => moveSlide(index, index - 1)}
+                        disabled={isSaving || index === 0}
+                        aria-label={`Move ${name} up`}
+                      >
+                        <ChevronUpIcon size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        className={formStyles.iconBtn}
+                        onClick={() => moveSlide(index, index + 1)}
+                        disabled={isSaving || index === form.slides.length - 1}
+                        aria-label={`Move ${name} down`}
+                      >
+                        <ChevronDownIcon size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        className={formStyles.iconBtn}
+                        onClick={() =>
+                          changeSlides((slides) =>
+                            slides.filter((_, i) => i !== index)
+                          )
                         }
-                        placeholder={label}
-                        aria-label={`${name} ${label}`}
                         disabled={isSaving}
-                      />
-                    ))}
+                        aria-label={`Remove ${name}`}
+                      >
+                        <TrashIcon size={16} />
+                      </button>
+                    </div>
                   </div>
-
-                  <div className={formStyles.imageControls}>
-                    <button
-                      type="button"
-                      className={formStyles.iconBtn}
-                      onClick={() => moveSlide(index, -1)}
-                      disabled={isSaving || index === 0}
-                      aria-label={`Move ${name} up`}
-                    >
-                      <ChevronUpIcon size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className={formStyles.iconBtn}
-                      onClick={() => moveSlide(index, 1)}
-                      disabled={isSaving || index === form.slides.length - 1}
-                      aria-label={`Move ${name} down`}
-                    >
-                      <ChevronDownIcon size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className={formStyles.iconBtn}
-                      onClick={() =>
-                        changeSlides((slides) =>
-                          slides.filter((_, i) => i !== index)
-                        )
-                      }
-                      disabled={isSaving}
-                      aria-label={`Remove ${name}`}
-                    >
-                      <TrashIcon size={16} />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </Section>
 
           <Section
             title="WhatsApp and socials"
-            hint="Not displayed on the storefront for now. Customers only see the WhatsApp number once they place an order."
+            hint="Not displayed on the storefront for now. Customers only see the WhatsApp number once they place an order or tap Ask about this item."
           >
             <Field
               {...bind("whatsappNumber")}
@@ -384,7 +377,12 @@ export default function SettingsForm({ initialSettings }) {
             hint="Shown in the footer. Blank fields are hidden."
           >
             <div className={formStyles.twoCol}>
-              <Field {...bind("location")} label="Location" multiline rows={2} />
+              <Field
+                {...bind("location")}
+                label="Location"
+                multiline
+                rows={2}
+              />
               <Field {...bind("hours")} label="Hours" multiline rows={2} />
             </div>
             <Field
@@ -420,17 +418,36 @@ export default function SettingsForm({ initialSettings }) {
             </div>
           </Section>
 
-          {formError ? (
-            <div className={shared.errorWell} role="alert">
-              <AlertCircleIcon size={18} />
-              <span>{formError}</span>
-            </div>
-          ) : null}
-
-          <div className={styles.saveRow}>
-            <span className={formStyles.helperText} role="status">
-              {justSaved ? "Settings saved." : isDirty ? "Unsaved changes" : ""}
-            </span>
+          <div className={styles.saveBar}>
+            {formError ? (
+              <span className={styles.saveNote} role="alert">
+                <AlertCircleIcon size={18} />
+                <span>{formError}</span>
+              </span>
+            ) : (
+              <span className={styles.saveNote} role="status">
+                {justSaved
+                  ? "Settings saved."
+                  : isDirty
+                    ? "Unsaved changes"
+                    : ""}
+              </span>
+            )}
+            {isDirty ? (
+              <button
+                type="button"
+                className={formStyles.secondaryBtn}
+                onClick={() => {
+                  setForm(saved);
+                  setFieldErrors({});
+                  setFormError("");
+                  uploads.clean();
+                }}
+                disabled={isSaving}
+              >
+                Cancel
+              </button>
+            ) : null}
             <button
               type="submit"
               className={formStyles.primaryBtn}
@@ -445,11 +462,11 @@ export default function SettingsForm({ initialSettings }) {
             </button>
           </div>
         </form>
+
+        <PasswordForm />
       </main>
 
       <Footer />
-
-      <BackToTop />
     </div>
   );
 }

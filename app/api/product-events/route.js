@@ -1,6 +1,9 @@
 import { MAX_CART_ITEMS } from "@/lib/constants";
 import { STAT_COLUMNS, countProductEvent } from "@/lib/product-stats";
+import { isRateLimited } from "@/lib/rate-limit";
 import { isAdmin } from "@/lib/require-admin";
+
+const EVENT_LIMIT = { max: 60, seconds: 60 };
 
 export async function POST(request) {
   const body = await request.json().catch(() => null);
@@ -16,6 +19,9 @@ export async function POST(request) {
   }
 
   try {
+    if (await isRateLimited(request, "events", EVENT_LIMIT)) {
+      return new Response(null, { status: 429 });
+    }
     // The owner checking their own store shouldn't look like customer interest.
     if (!(await isAdmin())) await countProductEvent(body.type, slugs);
     return new Response(null, { status: 204 });

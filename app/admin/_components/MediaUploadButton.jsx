@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { UploadIcon } from "@/components/Icons";
+import { UPLOAD_DELIVERY } from "@/lib/images";
 import styles from "./ProductFormEditor.module.css";
 
 const CLOUD_NAME = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
@@ -11,14 +12,6 @@ const IS_CONFIGURED = Boolean(CLOUD_NAME && API_KEY);
 const WIDGET_SCRIPT = "https://upload-widget.cloudinary.com/global/all.js";
 
 const MB = 1000 * 1000;
-
-// Resize and compress on delivery, so a phone's full-size original (or an
-// iPhone HEIC, which most browsers can't show) never reaches the storefront.
-const DELIVERY = {
-  image: "f_auto,q_auto,c_limit,w_1600",
-  video: "f_auto:video,q_auto,c_limit,w_1280",
-  icon: "f_png,c_fit,w_96,h_96",
-};
 
 // Matches the widget's popup to the tokens in globals.css.
 const WIDGET_PALETTE = {
@@ -31,7 +24,7 @@ const WIDGET_PALETTE = {
   textLight: "#1E1C1A", // label on the peach button
   link: "#F4A282", // also the Browse button
   action: "#F4A282",
-  inactiveTabIcon: "#78736D",
+  inactiveTabIcon: "#6B6660",
   inProgress: "#F4A282",
   complete: "#57534E",
   error: "#F4A282", // background behind dark error text
@@ -86,11 +79,13 @@ export default function MediaUploadButton({
   onUploaded,
   onError,
   multiple = false,
+  maxFiles = null, // null means no limit
   allowVideo = false,
   isIcon = false,
   disabled = false,
 }) {
   const widget = useRef(null);
+  const widgetMaxFiles = useRef(null);
   const isMounted = useRef(false);
 
   useEffect(() => {
@@ -127,7 +122,7 @@ export default function MediaUploadButton({
       const { info } = result;
       const kind = isIcon ? "icon" : info.resource_type;
       onUploaded(
-        info.secure_url.replace("/upload/", `/upload/${DELIVERY[kind]}/`)
+        info.secure_url.replace("/upload/", `/upload/${UPLOAD_DELIVERY[kind]}/`)
       );
     }
   }
@@ -136,6 +131,12 @@ export default function MediaUploadButton({
     try {
       const cloudinary = await loadWidgetScript();
       if (!isMounted.current) return;
+      // The limit can't be changed on a widget that already exists.
+      if (widget.current && widgetMaxFiles.current !== maxFiles) {
+        widget.current.destroy();
+        widget.current = null;
+      }
+      widgetMaxFiles.current = maxFiles;
       widget.current ??= cloudinary.createUploadWidget(
         {
           cloudName: CLOUD_NAME,
@@ -144,6 +145,7 @@ export default function MediaUploadButton({
           folder: "store",
           sources: ["local", "camera"],
           multiple,
+          maxFiles,
           resourceType: allowVideo ? "auto" : "image",
           clientAllowedFormats: allowVideo ? ["image", "video"] : ["image"],
           maxImageFileSize: 10 * MB,

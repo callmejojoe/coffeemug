@@ -1,0 +1,143 @@
+.section {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--s-5);
+}
+
+.chart {
+  /* A darker step of --accent, which is too faint for a thin bar. */
+  --bar: #c96a43;
+  min-width: 0;
+  margin: 0;
+  padding: var(--s-5);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+  box-shadow: var(--raised-md);
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--s-3);
+  margin-bottom: var(--s-4);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.readout strong {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.scale,
+.dates {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.scale {
+  padding-bottom: 2px;
+}
+
+.plot {
+  height: 120px;
+  display: flex;
+  border-top: 1px solid var(--shadow-dark);
+  border-bottom: 1px solid var(--text-tertiary);
+  touch-action: pan-y;
+}
+
+.plot:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  outline-offset: 4px;
+}
+
+/* The whole height is the target, so short bars are as easy to hit. */
+.slot {
+  flex: 1;
+  min-width: 0;
+  padding: 0 1px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.bar {
+  width: 100%;
+  max-width: 24px;
+  border-radius: 4px 4px 0 0;
+  background: var(--bar);
+}
+
+.slot[data-active] {
+  background: color-mix(in srgb, var(--bar) 14%, transparent);
+}
+
+.dates {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-top: var(--s-1);
+}
+
+.details summary {
+  width: fit-content;
+  min-height: 44px;
+  display: list-item;
+  align-content: center;
+  border-radius: var(--r-sm);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.details summary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.tableWrap {
+  max-height: 420px;
+  overflow: auto;
+  border-radius: var(--r-lg);
+  padding: var(--s-3) var(--s-4);
+  box-shadow: var(--inset-sm);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: var(--s-2);
+  text-align: right;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.table thead th {
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: normal;
+}
+
+.table th:first-child {
+  text-align: left;
+}

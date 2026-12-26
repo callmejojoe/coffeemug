@@ -27,11 +27,8 @@ export async function getAnalytics(days) {
     days ? sql`${day} > ${today} - ${days}::int` : undefined;
   const placedInRange = and(ne(orders.status, "cancelled"), inRange(orderDay));
 
-  const [[stats], [sales], productRows, soldRows] = await Promise.all([
-    db
-      .select(statTotals)
-      .from(productStats)
-      .where(inRange(productStats.day)),
+  const [[stats], [sales], productRows, soldRows, daily] = await Promise.all([
+    db.select(statTotals).from(productStats).where(inRange(productStats.day)),
 
     db
       .select({
@@ -53,7 +50,7 @@ export async function getAnalytics(days) {
         slug: products.slug,
         title: products.title,
         images: products.images,
-        isActive: products.isActive,
+        status: products.status,
         ...statTotals,
       })
       .from(products)
@@ -69,7 +66,11 @@ export async function getAnalytics(days) {
 
     db
       .select({
-        slug: sql`item->>'slug'`,
+        // Orders saved before items had an ID are matched by slug instead.
+        productId: sql`coalesce(
+          (item->>'productId')::bigint,
+          (select ${products.id} from ${products} where ${products.slug} = item->>'slug')
+        )`.mapWith(Number),
         orders: total(sql`count(*)`),
         revenueMinor: total(
           sql`sum((item->>'priceMinor')::bigint * (item->>'qty')::bigint) filter (where ${isPaid})`
@@ -78,19 +79,57 @@ export async function getAnalytics(days) {
       .from(orders)
       .crossJoin(sql`jsonb_array_elements(${orders.itemsSnapshot}) as item`)
       .where(placedInRange)
-      .groupBy(sql`item->>'slug'`),
+      .groupBy(sql`1`),
+
+    // One row per day, including the days when nothing happened. All time
+    // starts on the first day with a view or an order.
+    db.execute(sql`
+      with viewed as (
+        select ${productStats.day} as day, sum(${productStats.views}) as views
+        from ${productStats}
+        group by 1
+      ), sold as (
+        select ${orderDay} as day, count(*) as orders,
+          sum(${orders.totalMinor}) filter (where ${isPaid}) as revenue
+        from ${orders}
+        where ${ne(orders.status, "cancelled")}
+        group by 1
+      )
+      select to_char(d, 'YYYY-MM-DD') as day,
+        coalesce(viewed.views, 0) as views,
+        coalesce(sold.orders, 0) as orders,
+        coalesce(sold.revenue, 0) as revenue
+      from generate_series(
+        (${
+          days
+            ? sql`${today} - ${days - 1}::int`
+            : sql`coalesce(least((select min(day) from viewed), (select min(day) from sold)), ${today})`
+        })::timestamp,
+        (${today})::timestamp,
+        interval '1 day'
+      ) as d
+      left join viewed on viewed.day = d::date
+      left join sold on sold.day = d::date
+      order by d
+    `),
   ]);
 
-  const soldBySlug = new Map(soldRows.map((row) => [row.slug, row]));
+  const soldById = new Map(soldRows.map((row) => [row.productId, row]));
 
   return {
     ...stats,
     ...sales,
+    days: daily.map((row) => ({
+      day: row.day,
+      views: Number(row.views),
+      orders: Number(row.orders),
+      revenueMinor: Number(row.revenue),
+    })),
     topProducts: productRows.map(({ images, ...product }) => ({
       ...product,
       image: normalizeProductImages(images, product.title)[0] || null,
-      orders: soldBySlug.get(product.slug)?.orders || 0,
-      revenueMinor: soldBySlug.get(product.slug)?.revenueMinor || 0,
+      orders: soldById.get(product.id)?.orders || 0,
+      revenueMinor: soldById.get(product.id)?.revenueMinor || 0,
     })),
   };
 }

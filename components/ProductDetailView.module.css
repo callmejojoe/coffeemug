@@ -33,113 +33,6 @@
   min-width: 0;
 }
 
-.galleryControls {
-  display: grid;
-  gap: var(--s-3);
-}
-
-.galleryNavRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
-}
-
-.galleryCounter {
-  height: 28px;
-  padding: 0 var(--s-3);
-  border-radius: var(--r-pill);
-  background: var(--bg);
-  box-shadow: var(--inset-xs);
-  display: inline-flex;
-  align-items: center;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.galleryArrows {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-}
-
-.galleryArrowBtn {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: none;
-  background: var(--bg);
-  color: var(--text-primary);
-  box-shadow: var(--raised-sm);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition:
-    box-shadow var(--t-base) var(--ease),
-    color var(--t-base) var(--ease),
-    transform var(--t-fast) var(--ease);
-}
-
-.galleryArrowBtn:hover {
-  box-shadow: var(--raised-md);
-}
-
-.galleryArrowBtn:active {
-  box-shadow: var(--inset-sm);
-  color: var(--accent);
-  transform: scale(0.96);
-}
-
-.galleryArrowBtn:focus-visible {
-  outline: none;
-  box-shadow:
-    var(--raised-sm),
-    0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
-}
-
-.thumbRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-3);
-}
-
-.thumbBtn {
-  width: 64px;
-  height: 64px;
-  padding: 4px;
-  border: none;
-  border-radius: var(--r-sm);
-  background: var(--bg);
-  box-shadow: var(--raised-sm);
-  cursor: pointer;
-  overflow: hidden;
-  transition:
-    box-shadow var(--t-base) var(--ease),
-    transform var(--t-fast) var(--ease);
-}
-
-.thumbBtn:hover {
-  box-shadow: var(--raised-md);
-}
-
-.thumbBtn:active,
-.thumbBtnActive {
-  box-shadow: var(--inset-sm);
-  transform: scale(0.97);
-}
-
-.thumbBtn:focus-visible {
-  outline: none;
-  box-shadow:
-    var(--raised-sm),
-    0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
-}
-
-.thumbFrame {
-  border-radius: var(--r-sm);
-}
-
 .infoCol {
   display: grid;
   gap: var(--s-4);
@@ -176,7 +69,7 @@
   font-weight: 600;
   line-height: 1.2;
   color: var(--text-primary);
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 .metaRow {
@@ -210,22 +103,67 @@
 }
 
 .description {
+  white-space: pre-line;
   font-size: 15px;
   line-height: 1.65;
   color: var(--text-secondary);
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+.tags {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.tag {
+  min-height: 36px;
+  padding: 0 var(--s-4);
+  border-radius: var(--r-pill);
+  box-shadow: var(--raised-xs);
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.tag:hover {
+  color: var(--text-primary);
+}
+
+.moreActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-5);
+}
+
+.textBtn {
+  min-height: 44px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.textBtn:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tag:focus-visible,
+.textBtn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
 .qtyRow {
@@ -398,21 +336,6 @@
   cursor: not-allowed;
 }
 
-.spinner {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 2px solid var(--text-tertiary);
-  border-top-color: var(--accent);
-  animation: spin 0.7s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .relatedSection {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -464,22 +387,6 @@
 .railItemLeft,
 .railItemRight {
   min-width: 0;
-}
-
-.emptyRelatedWell {
-  max-width: 920px;
-  width: 100%;
-  margin: 0 auto;
-  background: var(--bg);
-  border-radius: var(--r-lg);
-  padding: var(--s-5);
-  box-shadow: var(--inset-md);
-  text-align: center;
-}
-
-.emptyRelatedText {
-  font-size: 14px;
-  color: var(--text-secondary);
 }
 
 @container product-stage (max-width: 269px) {

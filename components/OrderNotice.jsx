@@ -2,7 +2,8 @@ import { formatMoney } from "@/lib/money";
 import { AlertCircleIcon, CheckIcon, MessageCircleIcon } from "./Icons";
 import styles from "./OrderNotice.module.css";
 
-export default function OrderNotice({ error, order }) {
+// Shows an error, or a saved order. Pass onRestore or onDismiss to offer them.
+export default function OrderNotice({ error, order, onRestore, onDismiss }) {
   if (error) {
     return (
       <div className={styles.well} role="alert">
@@ -24,15 +25,27 @@ export default function OrderNotice({ error, order }) {
           confirm it.
         </span>
       </div>
-      <a
-        href={order.whatsappUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={styles.link}
-      >
-        <MessageCircleIcon size={16} />
-        <span>Open WhatsApp</span>
-      </a>
+      <div className={styles.actions}>
+        <a
+          href={order.whatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={styles.link}
+        >
+          <MessageCircleIcon size={16} />
+          <span>Open WhatsApp again</span>
+        </a>
+        {onRestore ? (
+          <button type="button" className={styles.link} onClick={onRestore}>
+            Restore cart
+          </button>
+        ) : null}
+        {onDismiss ? (
+          <button type="button" className={styles.link} onClick={onDismiss}>
+            Dismiss
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }

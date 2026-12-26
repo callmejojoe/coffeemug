@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
-import { inArray } from "drizzle-orm";
-import { db } from "@/db";
-import { products } from "@/db/schema";
 import { parseCartItems } from "@/lib/cart-input";
 import { isUnlimitedStock } from "@/lib/constants";
 import { normalizeProductImages } from "@/lib/images";
+import { findProductsBySlugs } from "@/lib/queries";
 
 export async function POST(request) {
   try {
@@ -19,17 +17,11 @@ export async function POST(request) {
       return NextResponse.json({ items: [] });
     }
 
-    const slugs = items.map((item) => item.slug);
-    const rows = await db
-      .select()
-      .from(products)
-      .where(inArray(products.slug, slugs));
-
-    const bySlug = new Map(rows.map((row) => [row.slug, row]));
+    const bySlug = await findProductsBySlugs(items.map((item) => item.slug));
 
     const reconciled = items.map((entry) => {
       const row = bySlug.get(entry.slug);
-      if (!row) {
+      if (!row || row.status === "draft") {
         return {
           slug: entry.slug,
           status: "deleted",
@@ -41,9 +33,9 @@ export async function POST(request) {
       const coverUrl = images[0]?.url || "";
       const stock = Number(row.stock) || 0;
 
-      if (!row.isActive || stock <= 0) {
+      if (row.status !== "available" || stock <= 0) {
         return {
-          slug: row.slug,
+          slug: entry.slug,
           status: "unavailable",
           title: row.title,
           priceMinor: row.priceMinor,
@@ -58,7 +50,7 @@ export async function POST(request) {
         : Math.min(entry.qty, stock);
 
       return {
-        slug: row.slug,
+        slug: entry.slug,
         status: "available",
         title: row.title,
         priceMinor: row.priceMinor,

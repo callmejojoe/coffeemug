@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useCart } from "@/lib/cart";
+import { restoreCart, useCart } from "@/lib/cart";
+import { cartTotalMinor } from "@/lib/cart-items";
 import { formatMoney } from "@/lib/money";
 import { isUnlimitedStock } from "@/lib/constants";
-import { useOrder } from "@/lib/use-order";
+import { saveLastOrder, useLastOrder } from "@/lib/order-memory";
 import {
   AlertCircleIcon,
   ArrowLeftIcon,
@@ -14,6 +15,7 @@ import {
   PlusIcon,
   TrashIcon,
 } from "./Icons";
+import OrderDialog from "./OrderDialog";
 import OrderNotice from "./OrderNotice";
 import ProductImage from "./ProductImage";
 import { useSettings } from "./SettingsProvider";
@@ -31,7 +33,8 @@ export default function CartView() {
   } = useCart();
 
   const { storeName } = useSettings();
-  const { isOrdering, orderError, placedOrder, placeOrder } = useOrder();
+  const lastOrder = useLastOrder();
+  const [isOrderOpen, setIsOrderOpen] = useState(false);
 
   const [verifyCount, setVerifyCount] = useState(0);
   const [reconcileMap, setReconcileMap] = useState({});
@@ -122,18 +125,12 @@ export default function CartView() {
     (sum, item) => sum + (item.qty || 0),
     0
   );
-  const activeTotalMinor = activeItems.reduce(
-    (sum, item) => sum + (item.priceMinor || 0) * (item.qty || 0),
-    0
-  );
+  const activeTotalMinor = cartTotalMinor(activeItems);
 
-  async function handleOrder() {
-    const saved = await placeOrder(activeItems);
-    if (saved) {
-      removeMany(activeItems.map((item) => item.slug));
-    } else {
-      setVerifyCount((prev) => prev + 1);
-    }
+  function handlePlaced(order) {
+    saveLastOrder({ ...order, items: activeItems });
+    removeMany(activeItems.map((item) => item.slug));
+    setIsOrderOpen(false);
   }
 
   return (
@@ -161,7 +158,18 @@ export default function CartView() {
         </span>
       </section>
 
-      <OrderNotice order={placedOrder} />
+      <OrderNotice
+        order={lastOrder}
+        onRestore={
+          lastOrder?.items.length
+            ? () => {
+                restoreCart(lastOrder.items);
+                saveLastOrder({ ...lastOrder, items: [] });
+              }
+            : null
+        }
+        onDismiss={() => saveLastOrder(null)}
+      />
 
       {isReady && unavailableItems.length > 0 ? (
         <section
@@ -294,6 +302,15 @@ export default function CartView() {
                           {live?.clamped ? " · Adjusted to available stock" : ""}
                         </span>
                       )}
+
+                      {item.previousPriceMinor !== undefined &&
+                      !isRemovedOrSold ? (
+                        <span className={styles.priceChange} role="status">
+                          Price updated from{" "}
+                          {formatMoney(item.previousPriceMinor)} to{" "}
+                          {formatMoney(item.priceMinor)}
+                        </span>
+                      ) : null}
                     </div>
                   </div>
 
@@ -371,22 +388,15 @@ export default function CartView() {
               </div>
             </div>
 
-            <OrderNotice error={orderError} />
-
             <div className={styles.summaryActions}>
               {activeItems.length > 0 ? (
                 <button
                   type="button"
                   className={styles.primaryBtn}
-                  onClick={handleOrder}
-                  disabled={isOrdering}
+                  onClick={() => setIsOrderOpen(true)}
                 >
-                  {isOrdering ? (
-                    <span className={styles.spinner} aria-hidden="true" />
-                  ) : (
-                    <MessageCircleIcon size={18} />
-                  )}
-                  <span>{isOrdering ? "Saving order..." : "Order now"}</span>
+                  <MessageCircleIcon size={18} />
+                  <span>Order now</span>
                 </button>
               ) : (
                 <Link href="/" className={styles.primaryBtn}>
@@ -399,7 +409,6 @@ export default function CartView() {
                 type="button"
                 className={styles.secondaryBtn}
                 onClick={clear}
-                disabled={isOrdering}
               >
                 <TrashIcon size={16} />
                 <span>Clear cart</span>
@@ -408,6 +417,15 @@ export default function CartView() {
           </aside>
         </div>
       )}
+
+      {isOrderOpen ? (
+        <OrderDialog
+          items={activeItems}
+          onPlaced={handlePlaced}
+          onFailed={() => setVerifyCount((prev) => prev + 1)}
+          onClose={() => setIsOrderOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

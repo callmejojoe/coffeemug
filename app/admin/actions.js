@@ -1,11 +1,13 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
-import { products } from "@/db/schema";
-import { MAX_PG_INT, UNLIMITED_STOCK } from "@/lib/constants";
-import { isValidImageUrl } from "@/lib/images";
+import { products, slugRedirects } from "@/db/schema";
+import { MAX_PG_INT, PRODUCT_STATUSES, UNLIMITED_STOCK } from "@/lib/constants";
+import { deleteUnusedImages } from "@/lib/cloudinary";
+import { imageUrlError } from "@/lib/images";
 import { serializeAdminProduct } from "./queries";
 import { requireAdmin } from "@/lib/require-admin";
 
@@ -42,7 +44,15 @@ async function ensureUniqueSlug(baseSlug, excludeId = null) {
       .where(condition)
       .limit(1);
 
-    if (!existing) return candidate;
+    // Old links still point at this one's previous owner, so leave it alone.
+    const [redirect] = await db
+      .select({ productId: slugRedirects.productId })
+      .from(slugRedirects)
+      .where(eq(slugRedirects.slug, candidate))
+      .limit(1);
+    const isTaken = existing || (redirect && redirect.productId !== excludeId);
+
+    if (!isTaken) return candidate;
     candidate = `${baseSlug}-${suffix}`;
     suffix += 1;
   }
@@ -75,7 +85,8 @@ export async function saveProductAction(payload) {
 
     const fieldErrors = {};
 
-    const title = typeof payload?.title === "string" ? payload.title.trim() : "";
+    const title =
+      typeof payload?.title === "string" ? payload.title.trim() : "";
     if (!title) {
       fieldErrors.title = "Title is required.";
     }
@@ -123,9 +134,9 @@ export async function saveProductAction(payload) {
             ? entry.url.trim()
             : "";
       if (!url) continue;
-      if (!isValidImageUrl(url)) {
-        fieldErrors.images =
-          "Every image URL must be a valid https://, http://, or /path URL.";
+      const imageError = imageUrlError(url);
+      if (imageError) {
+        fieldErrors.images = imageError;
         break;
       }
       cleanedImages.push(url);
@@ -145,8 +156,19 @@ export async function saveProductAction(payload) {
         ? payload.description.trim()
         : null;
     const tags = normalizeTags(payload?.tags);
-    const isActive =
-      typeof payload?.isActive === "boolean" ? payload.isActive : true;
+    const status = PRODUCT_STATUSES.includes(payload?.status)
+      ? payload.status
+      : "draft";
+    const values = {
+      title,
+      description,
+      priceMinor,
+      stock,
+      status,
+      isActive: status === "available",
+      images: cleanedImages,
+      tags,
+    };
 
     const requestedSlug =
       typeof payload?.slug === "string" && payload.slug.trim()
@@ -175,7 +197,11 @@ export async function saveProductAction(payload) {
     let savedRow;
     if (isEdit) {
       const [existing] = await db
-        .select({ id: products.id, slug: products.slug })
+        .select({
+          id: products.id,
+          slug: products.slug,
+          images: products.images,
+        })
         .from(products)
         .where(eq(products.id, id))
         .limit(1);
@@ -185,38 +211,37 @@ export async function saveProductAction(payload) {
       }
       previousSlug = existing.slug;
 
-      const [updated] = await db
-        .update(products)
-        .set({
-          slug: finalSlug,
-          title,
-          description,
-          priceMinor,
-          stock,
-          isActive,
-          images: cleanedImages,
-          tags,
-        })
-        .where(eq(products.id, id))
-        .returning();
+      const updated = await db.transaction(async (tx) => {
+        const [row] = await tx
+          .update(products)
+          .set({ slug: finalSlug, ...values })
+          .where(eq(products.id, id))
+          .returning();
+
+        if (row && previousSlug !== finalSlug) {
+          await tx
+            .delete(slugRedirects)
+            .where(eq(slugRedirects.slug, finalSlug));
+          await tx
+            .insert(slugRedirects)
+            .values({ slug: previousSlug, productId: id })
+            .onConflictDoUpdate({
+              target: slugRedirects.slug,
+              set: { productId: id },
+            });
+        }
+        return row;
+      });
 
       if (!updated) {
         return { ok: false, error: "Listing not found." };
       }
       savedRow = updated;
+      after(() => deleteUnusedImages(existing.images));
     } else {
       const [inserted] = await db
         .insert(products)
-        .values({
-          slug: finalSlug,
-          title,
-          description,
-          priceMinor,
-          stock,
-          isActive,
-          images: cleanedImages,
-          tags,
-        })
+        .values({ slug: finalSlug, ...values })
         .returning();
       savedRow = inserted;
     }
@@ -239,7 +264,7 @@ export async function saveProductAction(payload) {
   }
 }
 
-export async function toggleProductSoldAction(id, markSold) {
+export async function setProductStatusAction(id, status) {
   await requireAdmin();
 
   try {
@@ -247,29 +272,21 @@ export async function toggleProductSoldAction(id, markSold) {
     if (!Number.isInteger(numericId) || numericId <= 0) {
       return { ok: false, error: "Invalid listing ID." };
     }
-
-    const [existing] = await db
-      .select()
-      .from(products)
-      .where(eq(products.id, numericId))
-      .limit(1);
-
-    if (!existing) {
-      return { ok: false, error: "Listing not found." };
+    if (!PRODUCT_STATUSES.includes(status)) {
+      return { ok: false, error: "Unknown status." };
     }
 
-    const nextIsActive = !markSold;
-    const nextStock =
-      nextIsActive && Number(existing.stock) <= 0 ? 1 : existing.stock;
-
+    // Stock is left alone, so marking something sold and then available again
+    // doesn't lose or invent a count.
     const [updated] = await db
       .update(products)
-      .set({
-        isActive: nextIsActive,
-        stock: nextStock,
-      })
+      .set({ status, isActive: status === "available" })
       .where(eq(products.id, numericId))
       .returning();
+
+    if (!updated) {
+      return { ok: false, error: "Listing not found." };
+    }
 
     updateTag("products");
     updateTag(`product-${updated.slug}`);
@@ -306,6 +323,7 @@ export async function deleteProductAction(id) {
 
     updateTag("products");
     updateTag(`product-${deleted.slug}`);
+    after(() => deleteUnusedImages(deleted.images));
 
     return {
       ok: true,
@@ -317,4 +335,10 @@ export async function deleteProductAction(id) {
       error: formatActionError(error, "Failed to delete listing."),
     };
   }
+}
+
+// For uploads made in a form that was then cancelled, or removed before saving.
+export async function discardUploadsAction(urls) {
+  await requireAdmin();
+  if (Array.isArray(urls)) await deleteUnusedImages(urls);
 }

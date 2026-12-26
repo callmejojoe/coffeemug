@@ -1,24 +1,28 @@
 "use client";
 
 import { useId, useState } from "react";
-import { addToCart } from "@/lib/cart";
+import Link from "next/link";
+import { useCart } from "@/lib/cart";
+import { stockLimit } from "@/lib/cart-items";
 import { isUnlimitedStock } from "@/lib/constants";
 import { normalizeProductImages } from "@/lib/images";
 import { formatMoney } from "@/lib/money";
+import { saveLastOrder } from "@/lib/order-memory";
+import { shareProduct } from "@/lib/share";
 import { useTrackView } from "@/lib/track";
-import { useOrder } from "@/lib/use-order";
+import { useAddToCart } from "@/lib/use-add-to-cart";
 import {
   AlertCircleIcon,
-  ArrowLeftIcon,
-  ArrowRightIcon,
   CheckIcon,
   MessageCircleIcon,
   MinusIcon,
   PlusIcon,
+  ShareIcon,
 } from "./Icons";
+import OrderDialog from "./OrderDialog";
 import OrderNotice from "./OrderNotice";
 import ProductCard from "./ProductCard";
-import ProductImage from "./ProductImage";
+import ProductGallery from "./ProductGallery";
 import QuickViewModal from "./QuickViewModal";
 import { useSettings } from "./SettingsProvider";
 import styles from "./ProductDetailView.module.css";
@@ -28,24 +32,27 @@ export default function ProductDetailView({
   relatedProducts = [],
   preview = false,
 }) {
-  const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [qty, setQty] = useState(1);
-  const [cartState, setCartState] = useState("idle");
+  const [chosenQty, setQty] = useState(1);
   const [quickViewProduct, setQuickViewProduct] = useState(null);
   const relatedHeadingId = useId();
-  const { storeName } = useSettings();
-  const { isOrdering, orderError, placedOrder, placeOrder } = useOrder();
+  const { storeName, acceptsWhatsapp } = useSettings();
+  const [placedOrder, setPlacedOrder] = useState(null);
+  const [isOrderOpen, setIsOrderOpen] = useState(false);
   useTrackView(preview ? null : product.slug);
 
   const images = normalizeProductImages(product.images, product.title);
-  const totalImages = images.length;
-  const safeIndex =
-    totalImages > 0 ? Math.min(activeImageIndex, totalImages - 1) : 0;
-  const activeImage = images[safeIndex];
   const stockNum = Number(product.stock);
-  const isOutOfStock = stockNum <= 0;
-  const showStock = !isUnlimitedStock(stockNum);
-  const maxQty = Math.max(1, stockNum || 1);
+  const isSold = product.status === "sold";
+  const cannotBuy = isSold || stockNum <= 0;
+  const { items: cartItems } = useCart();
+  const cart = useAddToCart({ ...product, images }, preview);
+  const qtyInCart = preview
+    ? 0
+    : cartItems.find((item) => item.slug === product.slug)?.qty || 0;
+  const qtyLeft = stockLimit(stockNum) - qtyInCart;
+  const maxQty = Math.max(1, qtyLeft);
+  const qty = Math.min(chosenQty, maxQty);
+  const isAllInCart = !cannotBuy && qtyLeft <= 0;
 
   // Surround the expanded card on wide screens when at least 2 related items exist
   const hasSideRails = relatedProducts.length >= 2;
@@ -54,25 +61,6 @@ export default function ProductDetailView({
   const bottomMasonry = hasSideRails
     ? relatedProducts.slice(2)
     : relatedProducts;
-
-  function handleAddToCart() {
-    if (cartState === "adding" || isOutOfStock) return;
-    setCartState("adding");
-    const added = preview || addToCart({ ...product, images }, qty);
-
-    window.setTimeout(() => {
-      setCartState(added ? "added" : "full");
-      window.setTimeout(() => setCartState("idle"), 1500);
-    }, 180);
-  }
-
-  function goPrevImage() {
-    setActiveImageIndex((prev) => (prev - 1 + totalImages) % totalImages);
-  }
-
-  function goNextImage() {
-    setActiveImageIndex((prev) => (prev + 1) % totalImages);
-  }
 
   return (
     <div className={styles.stage}>
@@ -83,67 +71,12 @@ export default function ProductDetailView({
       >
         <section className={styles.expandedCard} aria-label={product.title}>
           <div className={styles.galleryCol}>
-            <ProductImage
-              src={activeImage?.url}
-              alt={activeImage?.alt || product.title}
+            <ProductGallery
+              images={images}
+              title={product.title}
               sizes="(max-width: 760px) 92vw, 480px"
               preload
             />
-
-            {totalImages > 1 ? (
-              <div className={styles.galleryControls}>
-                <div className={styles.galleryNavRow}>
-                  <span className={styles.galleryCounter}>
-                    {safeIndex + 1} / {totalImages}
-                  </span>
-                  <div className={styles.galleryArrows}>
-                    <button
-                      type="button"
-                      className={styles.galleryArrowBtn}
-                      onClick={goPrevImage}
-                      aria-label="Previous image"
-                    >
-                      <ArrowLeftIcon size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.galleryArrowBtn}
-                      onClick={goNextImage}
-                      aria-label="Next image"
-                    >
-                      <ArrowRightIcon size={16} />
-                    </button>
-                  </div>
-                </div>
-
-                <div
-                  className={styles.thumbRow}
-                  role="group"
-                  aria-label="Product images"
-                >
-                  {images.map((img, idx) => (
-                    <button
-                      key={`${img.url}-${idx}`}
-                      type="button"
-                      className={`${styles.thumbBtn} ${
-                        idx === safeIndex ? styles.thumbBtnActive : ""
-                      }`}
-                      onClick={() => setActiveImageIndex(idx)}
-                      aria-label={`View image ${idx + 1}`}
-                      aria-pressed={idx === safeIndex}
-                    >
-                      <ProductImage
-                        src={img.url}
-                        alt={img.alt || `${product.title} thumbnail ${idx + 1}`}
-                        fill
-                        sizes="64px"
-                        className={styles.thumbFrame}
-                      />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
           </div>
 
           <div className={styles.infoCol}>
@@ -158,10 +91,14 @@ export default function ProductDetailView({
               <span className={styles.price}>
                 {formatMoney(product.priceMinor)}
               </span>
-              {showStock ? (
+              {isSold || !isUnlimitedStock(stockNum) ? (
                 <span className={styles.stock}>
                   <span className={styles.accentDot} aria-hidden="true" />
-                  {isOutOfStock ? "Out of stock" : `${product.stock} in stock`}
+                  {isSold
+                    ? "Sold"
+                    : cannotBuy
+                      ? "Out of stock"
+                      : `${stockNum} in stock`}
                 </span>
               ) : null}
             </div>
@@ -174,9 +111,25 @@ export default function ProductDetailView({
             </div>
 
             {product.tags?.length ? (
-              <span className={styles.srOnly}>
-                Tags: {product.tags.join(", ")}
-              </span>
+              <ul className={styles.tags} aria-label="Tags">
+                {product.tags.map((tag) => (
+                  <li key={tag}>
+                    <Link
+                      href={
+                        preview
+                          ? "#"
+                          : `/?tag=${encodeURIComponent(tag)}#catalog`
+                      }
+                      className={styles.tag}
+                      onClick={(event) => {
+                        if (preview) event.preventDefault();
+                      }}
+                    >
+                      {tag}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             ) : null}
 
             <div className={styles.qtyRow}>
@@ -185,8 +138,8 @@ export default function ProductDetailView({
                 <button
                   type="button"
                   className={styles.stepBtn}
-                  onClick={() => setQty((prev) => Math.max(1, prev - 1))}
-                  disabled={qty <= 1 || isOutOfStock}
+                  onClick={() => setQty(Math.max(1, qty - 1))}
+                  disabled={qty <= 1 || cannotBuy}
                   aria-label="Decrease quantity"
                 >
                   <MinusIcon size={16} />
@@ -197,8 +150,8 @@ export default function ProductDetailView({
                 <button
                   type="button"
                   className={styles.stepBtn}
-                  onClick={() => setQty((prev) => Math.min(maxQty, prev + 1))}
-                  disabled={qty >= maxQty || isOutOfStock}
+                  onClick={() => setQty(Math.min(maxQty, qty + 1))}
+                  disabled={qty >= maxQty || cannotBuy}
                   aria-label="Increase quantity"
                 >
                   <PlusIcon size={16} />
@@ -210,58 +163,68 @@ export default function ProductDetailView({
               <button
                 type="button"
                 className={`${styles.secondaryBtn} ${
-                  cartState === "added" ? styles.secondaryBtnAdded : ""
+                  cart.state === "added" ? styles.secondaryBtnAdded : ""
                 }`}
-                onClick={handleAddToCart}
-                disabled={cartState === "adding" || isOutOfStock}
+                onClick={() => cart.add(qty)}
+                disabled={cannotBuy || isAllInCart}
               >
-                {cartState === "adding" ? (
-                  <>
-                    <span className={styles.spinner} aria-hidden="true" />
-                    <span>Adding...</span>
-                  </>
-                ) : cartState === "added" ? (
-                  <>
-                    <CheckIcon size={18} />
-                    <span>Added to cart</span>
-                  </>
-                ) : cartState === "full" ? (
-                  <>
-                    <AlertCircleIcon size={18} />
-                    <span>Cart is full</span>
-                  </>
+                {cart.state === "idle" ? (
+                  <PlusIcon size={18} />
+                ) : cart.state === "added" ? (
+                  <CheckIcon size={18} />
                 ) : (
-                  <>
-                    <PlusIcon size={18} />
-                    <span>{isOutOfStock ? "Sold out" : "Add to cart"}</span>
-                  </>
+                  <AlertCircleIcon size={18} />
                 )}
+                <span>
+                  {cannotBuy
+                    ? "Sold out"
+                    : isAllInCart && cart.state === "idle"
+                      ? `All ${stockNum} in your cart`
+                      : cart.label}
+                </span>
               </button>
 
               <button
                 type="button"
                 className={styles.primaryBtn}
-                disabled={isOutOfStock || isOrdering}
+                disabled={cannotBuy}
                 onClick={() => {
-                  if (!preview) placeOrder([{ slug: product.slug, qty }]);
+                  if (!preview) setIsOrderOpen(true);
                 }}
               >
-                {isOrdering ? (
-                  <span className={styles.spinner} aria-hidden="true" />
-                ) : (
-                  <MessageCircleIcon size={18} />
-                )}
-                <span>
-                  {isOutOfStock
-                    ? "Unavailable"
-                    : isOrdering
-                      ? "Saving order..."
-                      : "Order now"}
-                </span>
+                <MessageCircleIcon size={18} />
+                <span>{cannotBuy ? "Unavailable" : "Order now"}</span>
               </button>
             </div>
 
-            <OrderNotice error={orderError} order={placedOrder} />
+            <div className={styles.moreActions}>
+              {acceptsWhatsapp ? (
+                <a
+                  href={`/api/ask/${encodeURIComponent(product.slug)}`}
+                  target="_blank"
+                  rel="nofollow noopener"
+                  className={styles.textBtn}
+                  onClick={(event) => {
+                    if (preview) event.preventDefault();
+                  }}
+                >
+                  <MessageCircleIcon size={16} />
+                  <span>Ask about this item</span>
+                </a>
+              ) : null}
+              <button
+                type="button"
+                className={styles.textBtn}
+                onClick={() => {
+                  if (!preview) shareProduct(product);
+                }}
+              >
+                <ShareIcon size={16} />
+                <span>Share</span>
+              </button>
+            </div>
+
+            <OrderNotice order={placedOrder} />
           </div>
         </section>
 
@@ -321,22 +284,27 @@ export default function ProductDetailView({
               ) : null}
             </div>
           </section>
-        ) : !preview ? (
-          <div className={styles.emptyRelatedWell}>
-            <p className={styles.emptyRelatedText}>
-              More related listings will surround this card as new items are added
-              to the catalog.
-            </p>
-          </div>
         ) : null}
       </div>
 
       <QuickViewModal
-        key={quickViewProduct?.slug || "closed"}
         product={quickViewProduct}
         onClose={() => setQuickViewProduct(null)}
         preview={preview}
       />
+
+      {isOrderOpen ? (
+        <OrderDialog
+          items={[{ ...product, qty }]}
+          onPlaced={(order) => {
+            // Nothing left the cart, so there is nothing to restore.
+            saveLastOrder({ ...order, items: [] });
+            setPlacedOrder(order);
+            setIsOrderOpen(false);
+          }}
+          onClose={() => setIsOrderOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

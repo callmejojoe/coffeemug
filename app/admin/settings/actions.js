@@ -1,13 +1,15 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 import { db } from "@/db";
 import { settings } from "@/db/schema";
+import { deleteUnusedImages, settingsImageUrls } from "@/lib/cloudinary";
 import { MAX_SLIDES, SOCIAL_PLATFORMS } from "@/lib/constants";
-import { isValidImageUrl } from "@/lib/images";
+import { imageUrlError } from "@/lib/images";
 import { requireAdmin } from "@/lib/require-admin";
+import { getAllSettings } from "@/lib/settings";
 
-const BAD_MEDIA_URL = "Must be a valid https://, http://, or /path URL.";
 const BAD_LINK = "Must be a full link starting with https:// or http://.";
 
 function text(value) {
@@ -54,9 +56,8 @@ export async function saveSettingsAction(payload) {
   if (!values.storeName) fieldErrors.storeName = "Store name is required.";
 
   for (const key of ["logoUrl", "faviconUrl"]) {
-    if (values[key] && !isValidImageUrl(values[key])) {
-      fieldErrors[key] = BAD_MEDIA_URL;
-    }
+    const error = values[key] && imageUrlError(values[key]);
+    if (error) fieldErrors[key] = error;
   }
 
   for (const key of ["websiteUrl", "contactUrl", "heroLinkUrl"]) {
@@ -87,9 +88,8 @@ export async function saveSettingsAction(payload) {
   for (const slide of Array.isArray(payload?.slides) ? payload.slides : []) {
     const url = text(slide?.url);
     if (!url) continue;
-    if (!isValidImageUrl(url)) {
-      fieldErrors.slides = `Every slide: ${BAD_MEDIA_URL}`;
-    }
+    const error = imageUrlError(url);
+    if (error) fieldErrors.slides = `Slide ${values.slides.length + 1}: ${error}`;
     values.slides.push({
       url,
       alt: text(slide.alt),
@@ -110,6 +110,7 @@ export async function saveSettingsAction(payload) {
   }
 
   try {
+    const previous = await getAllSettings();
     await db
       .insert(settings)
       .values({ id: 1, ...values })
@@ -117,6 +118,7 @@ export async function saveSettingsAction(payload) {
         target: settings.id,
         set: { ...values, updatedAt: new Date() },
       });
+    after(() => deleteUnusedImages(settingsImageUrls(previous)));
   } catch (error) {
     console.error("Could not save settings", error);
     return { ok: false, error: "Could not save settings. Try again." };

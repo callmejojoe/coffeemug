@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { isValidImageUrl } from "@/lib/images";
 import { MugIcon } from "./Icons";
+import StoreImage from "./StoreImage";
 import styles from "./ProductImage.module.css";
 
 export default function ProductImage({
@@ -45,7 +45,7 @@ export default function ProductImage({
     >
       {!isLoaded ? <div className={styles.loadingShimmer} aria-hidden="true" /> : null}
       {fill ? (
-        <Image
+        <StoreImage
           src={normalizedSrc}
           alt={alt}
           fill
@@ -56,7 +56,7 @@ export default function ProductImage({
           onError={() => setFailedSrc(normalizedSrc)}
         />
       ) : (
-        <Image
+        <StoreImage
           src={normalizedSrc}
           alt={alt}
           width={800}

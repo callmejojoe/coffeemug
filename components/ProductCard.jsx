@@ -1,11 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { addToCart } from "@/lib/cart";
 import { isUnlimitedStock } from "@/lib/constants";
 import { normalizeProductImages } from "@/lib/images";
 import { formatMoney } from "@/lib/money";
+import { useAddToCart } from "@/lib/use-add-to-cart";
 import { AlertCircleIcon, CheckIcon, EyeIcon, PlusIcon } from "./Icons";
 import ProductImage from "./ProductImage";
 import styles from "./ProductCard.module.css";
@@ -16,25 +15,15 @@ export default function ProductCard({
   preload = false,
   preview = false,
 }) {
-  const [cartState, setCartState] = useState("idle"); // 'idle' | 'adding' | 'added' | 'full'
   const images = normalizeProductImages(product.images, product.title);
   const primaryImage = images[0];
   const showStock = !isUnlimitedStock(product.stock);
+  const cart = useAddToCart({ ...product, images }, preview);
 
   function handleAddToCart(event) {
     event.preventDefault();
     event.stopPropagation();
-    if (cartState === "adding") return;
-
-    setCartState("adding");
-    const added = preview || addToCart({ ...product, images }, 1);
-
-    window.setTimeout(() => {
-      setCartState(added ? "added" : "full");
-      window.setTimeout(() => {
-        setCartState("idle");
-      }, 1400);
-    }, 180);
+    cart.add();
   }
 
   function handleQuickView(event) {
@@ -42,24 +31,6 @@ export default function ProductCard({
     event.stopPropagation();
     onQuickView?.(product);
   }
-
-  const quickViewLabel = `Quick view ${product.title}`;
-  const cartButtonLabel =
-    cartState === "adding"
-      ? `Adding ${product.title} to cart`
-      : cartState === "added"
-        ? `Added ${product.title} to cart`
-        : cartState === "full"
-          ? "Your cart is full"
-          : `Add to cart: ${product.title}`;
-  const cartButtonTitle =
-    cartState === "adding"
-      ? "Adding..."
-      : cartState === "added"
-        ? "Added to cart"
-        : cartState === "full"
-          ? "Your cart is full"
-          : "Add to cart";
 
   return (
     <div className={styles.cardContainer}>
@@ -119,7 +90,7 @@ export default function ProductCard({
             type="button"
             className={styles.actionBtn}
             onClick={handleQuickView}
-            aria-label={quickViewLabel}
+            aria-label={`Quick view ${product.title}`}
             title="Quick view"
           >
             <EyeIcon size={16} />
@@ -129,34 +100,20 @@ export default function ProductCard({
           <button
             type="button"
             className={`${styles.actionBtn} ${
-              cartState === "added" ? styles.actionBtnAdded : ""
+              cart.state === "added" ? styles.actionBtnAdded : ""
             }`}
             onClick={handleAddToCart}
-            disabled={cartState === "adding"}
-            aria-label={cartButtonLabel}
-            title={cartButtonTitle}
+            aria-label={`${cart.label}: ${product.title}`}
+            title={cart.label}
           >
-            {cartState === "adding" ? (
-              <>
-                <span className={styles.spinner} aria-hidden="true" />
-                <span className={styles.actionLabel}>Adding</span>
-              </>
-            ) : cartState === "added" ? (
-              <>
-                <CheckIcon size={16} />
-                <span className={styles.actionLabel}>Added</span>
-              </>
-            ) : cartState === "full" ? (
-              <>
-                <AlertCircleIcon size={16} />
-                <span className={styles.actionLabel}>Cart full</span>
-              </>
+            {cart.state === "idle" ? (
+              <PlusIcon size={16} />
+            ) : cart.state === "added" ? (
+              <CheckIcon size={16} />
             ) : (
-              <>
-                <PlusIcon size={16} />
-                <span className={styles.actionLabel}>Add to cart</span>
-              </>
+              <AlertCircleIcon size={16} />
             )}
+            <span className={styles.actionLabel}>{cart.label}</span>
           </button>
         </div>
       </article>

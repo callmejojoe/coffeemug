@@ -48,7 +48,7 @@
   font-weight: 600;
   line-height: 1.35;
   color: var(--text-primary);
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 /* Stretched link makes the entire card open the product page while keeping buttons independent */
@@ -106,10 +106,11 @@
 }
 
 .description {
+  white-space: pre-line;
   font-size: 13px;
   line-height: 1.55;
   color: var(--text-secondary);
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -179,29 +180,9 @@
     0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
-.actionBtn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
 .actionBtnAdded {
   box-shadow: var(--inset-sm);
   color: var(--text-primary);
-}
-
-.spinner {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2px solid var(--text-tertiary);
-  border-top-color: var(--accent);
-  animation: spin 0.7s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 @media (max-width: 639px) {

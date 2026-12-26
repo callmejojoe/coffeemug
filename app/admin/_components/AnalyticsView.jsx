@@ -8,6 +8,7 @@ import { AlertCircleIcon } from "@/components/Icons";
 import ProductImage from "@/components/ProductImage";
 import { formatMoney } from "@/lib/money";
 import AdminNavbar from "./AdminNavbar";
+import TrendCharts from "./TrendCharts";
 import shared from "./AdminDashboard.module.css";
 import styles from "./AnalyticsView.module.css";
 
@@ -109,6 +110,8 @@ export default function AnalyticsView({ analytics, ranges, activeRange }) {
           ))}
         </dl>
 
+        <TrendCharts days={analytics.days} />
+
         <section className={shared.list} aria-labelledby="top-products">
           <div>
             <h2 id="top-products" className={styles.heading}>
@@ -137,7 +140,7 @@ export default function AnalyticsView({ analytics, ranges, activeRange }) {
                     />
                   </div>
                   <h3 className={shared.itemTitle}>
-                    {product.isActive ? (
+                    {product.status !== "draft" ? (
                       <Link
                         href={`/products/${product.slug}`}
                         prefetch={false}

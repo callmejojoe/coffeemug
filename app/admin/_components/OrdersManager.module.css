@@ -3,6 +3,63 @@
   border-radius: var(--r-lg);
 }
 
+.filter {
+  display: inline-flex;
+  align-items: center;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-4);
+}
+
+.customer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.editOrderBtn {
+  justify-self: start;
+}
+
+.editor {
+  max-width: 560px;
+}
+
+.editItem {
+  border: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-2) var(--s-4);
+}
+
+.editItem legend {
+  padding-bottom: var(--s-2);
+  overflow-wrap: anywhere;
+}
+
+.editorActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+
 .orderCard {
   background: var(--bg);
   border-radius: var(--r-lg);
@@ -79,7 +136,7 @@
   background: var(--bg);
   color: var(--text-primary);
   font-family: var(--font);
-  font-size: 14px;
+  font-size: 16px; /* iOS zooms in on smaller fields */
   font-weight: 600;
   cursor: pointer;
 }

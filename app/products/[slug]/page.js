@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import BackToTop from "@/components/BackToTop";
 import Footer from "@/components/Footer";
 import { ArrowLeftIcon } from "@/components/Icons";
@@ -10,9 +10,11 @@ import ProductDetailView from "@/components/ProductDetailView";
 import {
   getAvailableProducts,
   getProductBySlug,
+  getRenamedSlug,
   getRelatedProducts,
 } from "@/lib/queries";
 import { getShareImage } from "@/lib/images";
+import { productJsonLd } from "@/lib/product-json-ld";
 import { getStoreSettings } from "@/lib/settings";
 import styles from "./page.module.css";
 
@@ -56,13 +58,30 @@ async function ProductContent({ params }) {
   const product = await getProductBySlug(slug);
 
   if (!product) {
+    const currentSlug = await getRenamedSlug(slug);
+    if (currentSlug) permanentRedirect(`/products/${currentSlug}`);
     notFound();
   }
 
-  const relatedProducts = await getRelatedProducts(product);
+  const [relatedProducts, { storeName }] = await Promise.all([
+    getRelatedProducts(product),
+    getStoreSettings(),
+  ]);
 
   return (
-    <ProductDetailView product={product} relatedProducts={relatedProducts} />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          // Escaped so that a title can't close the script tag.
+          __html: JSON.stringify(productJsonLd(product, storeName)).replace(
+            /</g,
+            "\\u003c"
+          ),
+        }}
+      />
+      <ProductDetailView product={product} relatedProducts={relatedProducts} />
+    </>
   );
 }
 

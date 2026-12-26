@@ -1,14 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import BackToTop from "@/components/BackToTop";
 import Footer from "@/components/Footer";
-import { AlertCircleIcon } from "@/components/Icons";
+import { AlertCircleIcon, EditIcon } from "@/components/Icons";
 import { ORDER_STATUSES, STORE_TIME_ZONE } from "@/lib/constants";
 import { formatMoney } from "@/lib/money";
 import { updateOrderStatusAction } from "../orders/actions";
 import AdminNavbar from "./AdminNavbar";
+import OrderEditor from "./OrderEditor";
 import shared from "./AdminDashboard.module.css";
 import styles from "./OrdersManager.module.css";
 
@@ -25,26 +27,44 @@ const dateFormat = new Intl.DateTimeFormat("en-NG", {
   timeZone: STORE_TIME_ZONE, // same output on the server and in the browser
 });
 
-export default function OrdersManager({ initialOrders, limit }) {
+// Links to the same list with some of its filters changed.
+function ordersUrl(filters, path = "/admin/orders") {
+  const params = new URLSearchParams();
+  if (filters.q) params.set("q", filters.q);
+  if (filters.status !== "all") params.set("status", filters.status);
+  if (filters.page > 1) params.set("page", filters.page);
+  return params.size > 0 ? `${path}?${params}` : path;
+}
+
+export default function OrdersManager({
+  initialOrders,
+  q,
+  status: filter,
+  counts,
+  page,
+  pageCount,
+}) {
+  const router = useRouter();
+  const [isRefreshing, startRefresh] = useTransition();
+  const [prevInitialOrders, setPrevInitialOrders] = useState(initialOrders);
   const [orders, setOrders] = useState(initialOrders);
-  const [filter, setFilter] = useState("all");
+  const [editing, setEditing] = useState(null);
   const [savingIds, setSavingIds] = useState({});
   const [actionError, setActionError] = useState("");
 
-  const visibleOrders =
-    filter === "all"
-      ? orders
-      : orders.filter((order) => order.status === filter);
+  if (prevInitialOrders !== initialOrders) {
+    setPrevInitialOrders(initialOrders);
+    setOrders(initialOrders);
+  }
 
-  const tabs = [
-    { id: "all", label: `All (${orders.length})` },
-    ...ORDER_STATUSES.map((status) => ({
-      id: status,
-      label: `${STATUS_LABELS[status]} (${
-        orders.filter((order) => order.status === status).length
-      })`,
-    })),
-  ];
+  const tabs = ["all", ...ORDER_STATUSES].map((status) => ({
+    status,
+    label: `${STATUS_LABELS[status] || "All"} (${counts[status] || 0})`,
+  }));
+
+  function refresh() {
+    startRefresh(() => router.refresh());
+  }
 
   function setStatus(id, status) {
     setOrders((prev) =>
@@ -68,6 +88,8 @@ export default function OrdersManager({ initialOrders, limit }) {
     if (error) {
       setStatus(order.id, order.status);
       setActionError(`${order.orderCode}: ${error}`);
+    } else {
+      refresh(); // for the counts
     }
     setSavingIds((prev) => ({ ...prev, [order.id]: false }));
   }
@@ -87,31 +109,64 @@ export default function OrdersManager({ initialOrders, limit }) {
             </p>
           </div>
 
-          <div
+          <div className={shared.controlsRow}>
+            {/* The key gives the box its new text when the search changes. */}
+            <form
+              key={q}
+              className={shared.searchWrap}
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const search = new FormData(event.currentTarget).get("q").trim();
+                router.push(ordersUrl({ q: search, status: filter }));
+              }}
+            >
+              <input
+                type="search"
+                name="q"
+                className={shared.searchInput}
+                defaultValue={q}
+                placeholder="Order code, name, or phone"
+                aria-label="Search orders"
+                enterKeyHint="search"
+              />
+            </form>
+
+            <button
+              type="button"
+              className={shared.secondaryBtn}
+              onClick={refresh}
+              disabled={isRefreshing}
+            >
+              {isRefreshing ? "Refreshing..." : "Refresh"}
+            </button>
+            <a
+              href={ordersUrl({ q, status: filter }, "/admin/orders/export")}
+              className={shared.secondaryBtn}
+              download
+            >
+              Export CSV
+            </a>
+          </div>
+
+          <nav
             className={`${shared.segmented} ${styles.filters}`}
-            role="group"
             aria-label="Filter orders by status"
           >
             {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                aria-pressed={filter === tab.id}
-                className={`${shared.segmentBtn} ${
-                  filter === tab.id ? shared.segmentBtnActive : ""
+              <Link
+                key={tab.status}
+                href={ordersUrl({ q, status: tab.status })}
+                scroll={false}
+                aria-current={filter === tab.status ? "page" : undefined}
+                className={`${shared.segmentBtn} ${styles.filter} ${
+                  filter === tab.status ? shared.segmentBtnActive : ""
                 }`}
-                onClick={() => setFilter(tab.id)}
               >
                 {tab.label}
-              </button>
+              </Link>
             ))}
-          </div>
-
-          {orders.length === limit ? (
-            <p className={shared.subtitle}>
-              Showing the {limit} most recent orders.
-            </p>
-          ) : null}
+          </nav>
         </section>
 
         {actionError ? (
@@ -121,24 +176,27 @@ export default function OrdersManager({ initialOrders, limit }) {
           </div>
         ) : null}
 
-        {visibleOrders.length === 0 ? (
+        {orders.length === 0 ? (
           <section className={shared.emptyCard} aria-label="No orders">
             <div className={shared.emptyWell}>
               <h2 className={shared.emptyTitle}>
-                {orders.length === 0
-                  ? "No orders yet"
-                  : `No ${filter} orders`}
+                {counts.all > 0 || q ? "No matching orders" : "No orders yet"}
               </h2>
               <p className={shared.emptyText}>
-                {orders.length === 0
-                  ? "Orders appear here as soon as a customer taps Order now."
-                  : "Pick another status to see more orders."}
+                {counts.all > 0 || q
+                  ? "Try another status, or a different search."
+                  : "Orders appear here as soon as a customer places one."}
               </p>
             </div>
+            {q || filter !== "all" ? (
+              <Link href="/admin/orders" className={shared.secondaryBtn}>
+                Show all orders
+              </Link>
+            ) : null}
           </section>
         ) : (
           <section className={shared.list} aria-label="Orders">
-            {visibleOrders.map((order) => (
+            {orders.map((order) => (
               <article key={order.id} className={styles.orderCard}>
                 <div className={styles.orderHeader}>
                   <div className={styles.orderCopy}>
@@ -173,9 +231,28 @@ export default function OrdersManager({ initialOrders, limit }) {
                   </label>
                 </div>
 
+                {order.customerName || order.customerPhone ? (
+                  <p className={styles.customer}>
+                    <span>{order.customerName}</span>
+                    {order.customerPhone ? (
+                      <a
+                        href={`tel:${order.customerPhone.replace(/[^\d+]/g, "")}`}
+                        className={shared.itemLink}
+                      >
+                        {order.customerPhone}
+                      </a>
+                    ) : null}
+                  </p>
+                ) : null}
+                {order.deliveryNote ? (
+                  <p className={styles.note}>
+                    <strong>Delivery:</strong> {order.deliveryNote}
+                  </p>
+                ) : null}
+
                 <ul className={styles.items}>
-                  {order.itemsSnapshot.map((item) => (
-                    <li key={item.slug} className={styles.item}>
+                  {order.itemsSnapshot.map((item, index) => (
+                    <li key={index} className={styles.item}>
                       <span>
                         <Link
                           href={`/products/${item.slug}`}
@@ -194,15 +271,74 @@ export default function OrdersManager({ initialOrders, limit }) {
                     <span>{formatMoney(order.totalMinor)}</span>
                   </li>
                 </ul>
+
+                {order.adminNote ? (
+                  <p className={styles.note}>
+                    <strong>Private note:</strong> {order.adminNote}
+                  </p>
+                ) : null}
+
+                <button
+                  type="button"
+                  className={`${shared.editBtn} ${styles.editOrderBtn}`}
+                  onClick={() => setEditing(order)}
+                >
+                  <EditIcon size={16} />
+                  <span>Edit or add note</span>
+                </button>
               </article>
             ))}
           </section>
         )}
+
+        {pageCount > 1 ? (
+          <nav className={styles.pager} aria-label="Pages">
+            {page > 1 ? (
+              <Link
+                href={ordersUrl({ q, status: filter, page: page - 1 })}
+                className={shared.secondaryBtn}
+              >
+                Newer
+              </Link>
+            ) : null}
+            <span className={shared.subtitle}>
+              Page {page} of {pageCount}
+            </span>
+            {page < pageCount ? (
+              <Link
+                href={ordersUrl({ q, status: filter, page: page + 1 })}
+                className={shared.secondaryBtn}
+              >
+                Older
+              </Link>
+            ) : null}
+          </nav>
+        ) : null}
       </main>
 
       <Footer />
 
       <BackToTop />
+
+      {editing ? (
+        <OrderEditor
+          order={editing}
+          onSaved={(id, changes) => {
+            setOrders((prev) =>
+              prev.map((order) =>
+                order.id === id ? { ...order, ...changes } : order
+              )
+            );
+            setEditing(null);
+          }}
+          onDeleted={(id) => {
+            setOrders((prev) => prev.filter((order) => order.id !== id));
+            setEditing(null);
+            refresh();
+          }}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
     </div>
   );
 }

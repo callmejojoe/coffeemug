@@ -45,6 +45,7 @@
 }
 
 .description {
+  white-space: pre-line;
   font-size: 15px;
   font-weight: 400;
   line-height: 1.6;
@@ -53,8 +54,9 @@
 }
 
 .primaryBtn {
-  height: 52px;
-  padding: 0 var(--s-6);
+  min-height: 52px;
+  padding: var(--s-3) var(--s-6);
+  text-align: center;
   background: var(--accent);
   color: var(--on-accent);
   border: none;
@@ -112,6 +114,7 @@
   aspect-ratio: 4 / 3;
   border-radius: var(--r-sm);
   overflow: hidden;
+  touch-action: pan-y pinch-zoom; /* sideways swipes change the slide */
   background: var(--bg);
   box-shadow: var(--raised-sm);
 }
@@ -233,6 +236,70 @@
   width: 22px;
   background: var(--accent);
   box-shadow: 0 0 8px var(--accent-shadow);
+}
+
+/* Phones swipe instead of using arrows, and the dots share the bottom row. */
+@media (max-width: 639px) {
+  .heroCard {
+    padding: var(--s-5);
+    gap: var(--s-4);
+    border-radius: var(--r-lg);
+  }
+
+  .copyCol {
+    gap: var(--s-3);
+  }
+
+  .eyebrow,
+  .slideCaption,
+  .arrowBtn {
+    display: none;
+  }
+
+  .title {
+    font-size: 28px;
+  }
+
+  .description {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .primaryBtn {
+    min-height: 44px;
+    padding: var(--s-2) var(--s-5);
+    font-size: 14px;
+  }
+
+  .slideWell {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: var(--s-3);
+    gap: var(--s-2) var(--s-3);
+  }
+
+  .stage {
+    grid-column: 1 / -1;
+    aspect-ratio: 2 / 1;
+  }
+
+  .slideFooter {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+  }
+
+  .dots {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    gap: 0;
+  }
+
+  .dotBtn {
+    width: 24px;
+    height: 24px;
+  }
 }
 
 @media (min-width: 860px) {

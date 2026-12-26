@@ -1,0 +1,111 @@
+.card {
+  width: 100%;
+  max-width: 480px;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  border-radius: var(--r-xl);
+  padding: var(--s-5);
+  box-shadow: var(--raised-xl);
+  display: grid;
+  gap: var(--s-4);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.closeBtn {
+  composes: closeBtn from "./QuickViewModal.module.css";
+  flex-shrink: 0;
+}
+
+.hint {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+}
+
+.field {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.input,
+.textarea {
+  width: 100%;
+  height: 52px;
+  padding: 0 var(--s-5);
+  background: var(--bg);
+  color: var(--text-primary);
+  border: none;
+  outline: none;
+  border-radius: var(--r-pill);
+  box-shadow: var(--inset-sm);
+  font-family: var(--font);
+  font-size: 16px; /* iOS zooms in on smaller fields */
+  font-weight: 500;
+}
+
+.textarea {
+  height: auto;
+  min-height: 76px;
+  padding: var(--s-3) var(--s-5);
+  border-radius: var(--r-md);
+  resize: vertical;
+}
+
+.input:focus-visible,
+.textarea:focus-visible {
+  box-shadow:
+    var(--inset-sm),
+    0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.input:disabled,
+.textarea:disabled {
+  opacity: 0.55;
+}
+
+.fieldError {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.totalRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-2);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.primaryBtn {
+  composes: primaryBtn from "./CartView.module.css";
+}
+
+.spinner {
+  composes: spinner from "./CartView.module.css";
+}

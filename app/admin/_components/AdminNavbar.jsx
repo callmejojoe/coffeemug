@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -25,6 +25,12 @@ export default function AdminNavbar({ active, onAdd, onLogoutError }) {
   const { storeName } = useSettings();
   const router = useRouter();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const activeTab = useRef(null);
+
+  // The tabs scroll sideways when they don't fit, as on very narrow phones.
+  useEffect(() => {
+    activeTab.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, []);
 
   async function handleLogout() {
     if (isLoggingOut) return;
@@ -93,6 +99,7 @@ export default function AdminNavbar({ active, onAdd, onLogoutError }) {
         {SECTIONS.map((section) => (
           <Link
             key={section.id}
+            ref={active === section.id ? activeTab : undefined}
             href={section.href}
             className={`${styles.sectionLink} ${
               active === section.id ? styles.sectionLinkActive : ""

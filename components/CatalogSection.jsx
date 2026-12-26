@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NO_FILTERS, readFilters, writeFilters } from "@/lib/catalog-filters";
+import { useMasonry } from "@/lib/use-masonry";
 import { ArrowLeftIcon, ArrowRightIcon } from "./Icons";
 import ProductCard from "./ProductCard";
 import QuickViewModal from "./QuickViewModal";
@@ -12,6 +14,8 @@ const SORTS = [
   { id: "price-asc", label: "Price: low to high" },
   { id: "price-desc", label: "Price: high to low" },
 ];
+
+const PAGE_SIZE = 24;
 
 function matchesSearch(product, words) {
   const haystack = [product.title, product.description, ...(product.tags || [])]
@@ -26,9 +30,10 @@ export default function CatalogSection({
   subtitle = "Click any card to open its page, or use Quick view to preview.",
   showTagRail = true,
 }) {
-  const [activeTag, setActiveTag] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sort, setSort] = useState("newest");
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const { tag: activeTag, query: searchQuery, sort } = filters;
+  const [pageCount, setPageCount] = useState(1);
+  const urlTimer = useRef(null);
   const [quickViewProduct, setQuickViewProduct] = useState(null);
   const [scrollState, setScrollState] = useState({
     canScrollLeft: false,
@@ -57,7 +62,48 @@ export default function CatalogSection({
     const direction = sort === "price-asc" ? 1 : -1;
     return matches.sort((a, b) => direction * (a.priceMinor - b.priceMinor));
   }, [products, activeTag, searchQuery, sort]);
+  const shownProducts = useMemo(
+    () => filteredProducts.slice(0, pageCount * PAGE_SIZE),
+    [filteredProducts, pageCount]
+  );
+  const gridRef = useRef(null);
+  useMasonry(gridRef, shownProducts);
   const trimmedQuery = searchQuery.trim();
+
+  // Read after loading and not while rendering, so that the page can stay
+  // prebuilt with every listing in it.
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      const next = readFilters(
+        window.location.search,
+        SORTS.map(({ id }) => id)
+      );
+      setFilters((prev) =>
+        Object.keys(next).every((key) => next[key] === prev[key]) ? prev : next
+      );
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(urlTimer.current); // the address is another page's now
+    };
+  }, []);
+
+  function changeFilters(changes) {
+    const next = { ...filters, ...changes };
+    setFilters(next);
+    setPageCount(1);
+
+    // Delayed because Safari refuses to change the address on every key press.
+    window.clearTimeout(urlTimer.current);
+    urlTimer.current = window.setTimeout(() => {
+      const { pathname, search, hash } = window.location;
+      window.history.replaceState(
+        null,
+        "",
+        pathname + writeFilters(search, next) + hash
+      );
+    }, 300);
+  }
 
   const updateScrollState = useCallback(() => {
     const rail = tagRailRef.current;
@@ -123,7 +169,7 @@ export default function CatalogSection({
   }
 
   function handleSelectTag(tag, event) {
-    setActiveTag(tag);
+    changeFilters({ tag });
     const rail = tagRailRef.current;
     const btn = event.currentTarget;
     if (!rail || !btn || rail.scrollWidth <= rail.clientWidth) return;
@@ -170,7 +216,7 @@ export default function CatalogSection({
             type="search"
             className={styles.searchInput}
             value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
+            onChange={(event) => changeFilters({ query: event.target.value })}
             placeholder="Search listings..."
             aria-label="Search listings"
           />
@@ -179,7 +225,7 @@ export default function CatalogSection({
             label="Sort listings"
             options={SORTS}
             value={sort}
-            onChange={setSort}
+            onChange={(id) => changeFilters({ sort: id })}
           />
         </div>
       ) : null}
@@ -264,13 +310,20 @@ export default function CatalogSection({
                 ? "Nothing is listed right now. Check back soon."
                 : `No listings match the "${activeTag}" tag.`}
           </p>
+          {trimmedQuery || activeTag !== "all" ? (
+            <button
+              type="button"
+              className={styles.pillBtn}
+              onClick={() => changeFilters({ tag: "all", query: "" })}
+            >
+              Clear search and filters
+            </button>
+          ) : null}
         </div>
       ) : (
-        <div
-          className={sort === "newest" ? styles.masonryGrid : styles.sortedGrid}
-        >
-          {filteredProducts.map((product, index) => (
-            <div key={product.id} className={styles.masonryItem}>
+        <div ref={gridRef} className={styles.grid}>
+          {shownProducts.map((product, index) => (
+            <div key={product.id} className={styles.gridItem}>
               <ProductCard
                 product={product}
                 onQuickView={setQuickViewProduct}
@@ -281,8 +334,22 @@ export default function CatalogSection({
         </div>
       )}
 
+      {shownProducts.length < filteredProducts.length ? (
+        <div className={styles.loadMore}>
+          <span>
+            Showing {shownProducts.length} of {filteredProducts.length}
+          </span>
+          <button
+            type="button"
+            className={styles.pillBtn}
+            onClick={() => setPageCount(pageCount + 1)}
+          >
+            Load more
+          </button>
+        </div>
+      ) : null}
+
       <QuickViewModal
-        key={quickViewProduct?.slug || "closed"}
         product={quickViewProduct}
         onClose={() => setQuickViewProduct(null)}
       />

@@ -12,7 +12,12 @@ const nextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
-    unoptimized: true,
+    // Cloudinary does the resizing. Few sizes, because each one that is used
+    // counts towards its free quota.
+    loader: "custom",
+    loaderFile: "./lib/image-loader.js",
+    imageSizes: [96, 192, 384],
+    deviceSizes: [640, 960, 1600],
   },
 };
 

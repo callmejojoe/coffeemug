@@ -9,6 +9,7 @@ import {
   jsonb,
   timestamp,
   check,
+  index,
   primaryKey,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
@@ -21,6 +22,9 @@ export const products = pgTable("products", {
   priceMinor: integer("price_minor").notNull(),
   currency: text("currency").notNull().default("NGN"),
   stock: integer("stock").notNull().default(0),
+  status: text("status").notNull().default("available"), // see PRODUCT_STATUSES
+  // Replaced by status. Still written so the previous version of the app keeps
+  // working while a new one is deployed. Nothing reads it.
   isActive: boolean("is_active").notNull().default(true),
   images: text("images").array().notNull().default([]),
   tags: text("tags").array().notNull().default([]), // e.g. ["ceramic", "matte", "gift"]
@@ -29,20 +33,43 @@ export const products = pgTable("products", {
     .defaultNow(),
 });
 
-export const orders = pgTable("orders", {
-  id: bigserial("id", { mode: "number" }).primaryKey(),
-  orderCode: text("order_code").notNull().unique(),
-  customerName: text("customer_name"),
-  customerPhone: text("customer_phone"),
-  customerEmail: text("customer_email"),
-  deliveryNote: text("delivery_note"),
-  channel: text("channel").notNull(), // 'whatsapp' | 'form'
-  itemsSnapshot: jsonb("items_snapshot").notNull(),
-  totalMinor: integer("total_minor").notNull(),
-  status: text("status").notNull().default("pending"), // see ORDER_STATUSES
-  createdAt: timestamp("created_at", { withTimezone: true })
+// Old URL slugs, so links shared before a rename still reach the listing.
+export const slugRedirects = pgTable("slug_redirects", {
+  slug: text("slug").primaryKey(),
+  productId: bigint("product_id", { mode: "number" })
     .notNull()
-    .defaultNow(),
+    .references(() => products.id, { onDelete: "cascade" }),
+});
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    orderCode: text("order_code").notNull().unique(),
+    customerName: text("customer_name"),
+    customerPhone: text("customer_phone"),
+    customerEmail: text("customer_email"),
+    deliveryNote: text("delivery_note"),
+    adminNote: text("admin_note").notNull().default(""), // never shown to shoppers
+    channel: text("channel").notNull(), // 'whatsapp' | 'form'
+    // [{ productId, slug, title, priceMinor, qty }], as they were when ordered
+    itemsSnapshot: jsonb("items_snapshot").notNull(),
+    totalMinor: integer("total_minor").notNull(),
+    status: text("status").notNull().default("pending"), // see ORDER_STATUSES
+    // Hash of who ordered what, for spotting an accidental repeat.
+    fingerprint: text("fingerprint"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("orders_created_at_idx").on(table.createdAt)]
+);
+
+// Requests per visitor, counted by lib/rate-limit.js.
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
 });
 
 // One row per listing per day, counted by lib/product-stats.js. There is no

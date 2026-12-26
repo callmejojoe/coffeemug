@@ -1,16 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { isVideoUrl } from "@/lib/images";
-import { ArrowLeftIcon, ArrowRightIcon, ExternalLinkIcon } from "./Icons";
+import { useSwipe } from "@/lib/use-swipe";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ExternalLinkIcon,
+  PauseIcon,
+  PlayIcon,
+} from "./Icons";
 import { useSettings } from "./SettingsProvider";
+import StoreImage from "./StoreImage";
 import styles from "./HeroSlideshow.module.css";
 
 export default function HeroSlideshow() {
   const { storeName, bio, slides, heroLinkLabel, heroLinkUrl } = useSettings();
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [isHeld, setIsHeld] = useState(false); // while hovered or focused
+  const [isPaused, setIsPaused] = useState(false); // by the pause button
+  const paused = isHeld || isPaused;
   const videoRef = useRef(null);
 
   const total = slides.length;
@@ -45,6 +54,12 @@ export default function HeroSlideshow() {
     }
   }, [current?.url]);
 
+  function togglePause() {
+    setIsPaused(!isPaused);
+    if (isPaused) videoRef.current?.play().catch(() => {});
+    else videoRef.current?.pause();
+  }
+
   function handleVideoEnded() {
     if (total > 1 && !paused) {
       goNext();
@@ -60,6 +75,8 @@ export default function HeroSlideshow() {
   function goNext() {
     setIndex((prev) => (prev + 1) % total);
   }
+
+  const swipe = useSwipe((step) => (step > 0 ? goNext() : goPrev()));
 
   return (
     <section
@@ -92,14 +109,14 @@ export default function HeroSlideshow() {
       {total > 0 ? (
         <div
           className={styles.slideWell}
-          onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
-          onFocusCapture={() => setPaused(true)}
-          onBlurCapture={() => setPaused(false)}
+          onMouseEnter={() => setIsHeld(true)}
+          onMouseLeave={() => setIsHeld(false)}
+          onFocusCapture={() => setIsHeld(true)}
+          onBlurCapture={() => setIsHeld(false)}
           aria-roledescription="carousel"
           aria-label="Featured showcase slideshow"
         >
-          <div className={styles.stage}>
+          <div className={styles.stage} {...(total > 1 ? swipe : {})}>
             {isVideo ? (
               <video
                 key={current.url}
@@ -116,7 +133,7 @@ export default function HeroSlideshow() {
                 }}
               />
             ) : (
-              <Image
+              <StoreImage
                 key={current.url}
                 src={current.url}
                 alt={current.alt}
@@ -138,7 +155,7 @@ export default function HeroSlideshow() {
               <div className={styles.slideControls}>
                 <button
                   type="button"
-                  className={styles.iconBtn}
+                  className={`${styles.iconBtn} ${styles.arrowBtn}`}
                   onClick={goPrev}
                   aria-label="Previous slide"
                 >
@@ -147,6 +164,14 @@ export default function HeroSlideshow() {
                 <button
                   type="button"
                   className={styles.iconBtn}
+                  onClick={togglePause}
+                  aria-label={isPaused ? "Play slideshow" : "Pause slideshow"}
+                >
+                  {isPaused ? <PlayIcon size={18} /> : <PauseIcon size={18} />}
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.iconBtn} ${styles.arrowBtn}`}
                   onClick={goNext}
                   aria-label="Next slide"
                 >

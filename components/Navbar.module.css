@@ -1,5 +1,6 @@
 .wrapper {
-  position: relative;
+  position: sticky; /* also what the cart preview lines up with on phones */
+  top: var(--s-3);
   z-index: 30;
 }
 
@@ -9,13 +10,13 @@
   padding: var(--s-3) var(--s-5);
   box-shadow: var(--raised-md);
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--s-4);
 }
 
 .brandLink {
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: var(--s-3);
@@ -46,8 +47,16 @@
 }
 
 .brandText {
+  min-width: 0;
   display: grid;
   gap: 2px;
+}
+
+.brandName,
+.brandSub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .brandName {
@@ -65,16 +74,17 @@
 
 .navActions {
   display: flex;
-  flex-wrap: wrap;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--s-3);
 }
 
+/* Hidden on phones, where the footer has the same links. */
 .navLink {
   min-height: 44px;
   padding: 0 var(--s-3);
   border-radius: var(--r-pill);
-  display: inline-flex;
+  display: none;
   align-items: center;
   gap: var(--s-1);
   font-size: 14px;
@@ -95,10 +105,6 @@
 .navLink:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
-}
-
-.cartWrap {
-  position: relative;
 }
 
 .cartBtn {
@@ -138,6 +144,10 @@
     0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
+.cartLabel {
+  display: none;
+}
+
 .countBadge {
   min-width: 22px;
   height: 22px;
@@ -154,8 +164,8 @@
 .popover {
   position: absolute;
   top: calc(100% + var(--s-3));
+  left: 0; /* on phones, as wide as the whole nav bar */
   right: 0;
-  width: min(340px, calc(100vw - 48px));
   background: var(--bg);
   border-radius: var(--r-lg);
   padding: var(--s-5);
@@ -383,5 +393,22 @@
 @media (min-width: 640px) {
   .bar {
     border-radius: var(--r-pill);
+  }
+
+  .navLink {
+    display: inline-flex;
+  }
+
+  .cartLabel {
+    display: inline;
+  }
+
+  .cartWrap {
+    position: relative;
+  }
+
+  .popover {
+    left: auto;
+    width: 340px;
   }
 }

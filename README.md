@@ -56,7 +56,36 @@ You need Node.js 22 or newer and a Postgres database, such as a free
 | `NEXT_PUBLIC_CF_BEACON_TOKEN` | No | Turns on [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/) for general traffic. Copy the `token` from the snippet Cloudflare gives you. |
 | `CLOUDINARY_URL` | For uploads | Copy it from your [Cloudinary](https://cloudinary.com) dashboard. It looks like `cloudinary://<api key>:<api secret>@<cloud name>`. Keep it private. |
 
+| `DISCORD_WEBHOOK_URL` | No | Posts a message to a Discord channel for every new order. Make one under the channel's **Integrations** settings. Keep it private. |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` | No | Turns on a [Cloudflare Turnstile](https://www.cloudflare.com/products/turnstile/) check that keeps bots from sending orders. Set both or neither. |
+
 Without `CLOUDINARY_URL`, images can still be added by URL.
+
+Uploads that no listing or setting uses any more are deleted from Cloudinary.
+Give each copy of the site its own Cloudinary account, because a copy can't see
+what another one still uses.
+
+## Listing statuses
+
+- **Draft**: private. Its page shows "not found".
+- **Available**: in the catalog while stock is above 0.
+- **Sold**: out of the catalog, but its page stays up so shared links work.
+
+Changing a listing's URL slug keeps the old links working.
+
+## Forgotten password
+
+Change the password under **Settings** while signed in. If it's lost, this sets
+a new one and signs out every device:
+
+```bash
+ADMIN_PASSWORD='a new long password' npm run reset-admin-password
+```
+
+## Tests
+
+`npm test` checks the rules for carts, orders, images, and charts. It needs no
+database.
 
 ## Analytics
 

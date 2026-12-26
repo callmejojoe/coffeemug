@@ -1,46 +1,59 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import BackToTop from "@/components/BackToTop";
 import Footer from "@/components/Footer";
 import {
   AlertCircleIcon,
-  CloseIcon,
+  CopyIcon,
   EditIcon,
   PlusIcon,
 } from "@/components/Icons";
 import ProductImage from "@/components/ProductImage";
-import { isUnlimitedStock } from "@/lib/constants";
+import { LOW_STOCK, isUnlimitedStock } from "@/lib/constants";
 import { formatMoney } from "@/lib/money";
-import { toggleProductSoldAction } from "../actions";
+import { showToast } from "@/lib/toast";
+import { setProductStatusAction } from "../actions";
 import AdminNavbar from "./AdminNavbar";
 import ProductFormEditor from "./ProductFormEditor";
+import StatusSelect from "./StatusSelect";
 import styles from "./AdminDashboard.module.css";
 
+const FILTERS = {
+  all: { label: "All", matches: () => true },
+  available: { label: "Available", matches: (p) => p.status === "available" },
+  draft: { label: "Drafts", matches: (p) => p.status === "draft" },
+  sold: { label: "Sold", matches: (p) => p.status === "sold" },
+  low: {
+    label: "Low stock",
+    matches: (p) => p.status === "available" && p.stock <= LOW_STOCK,
+  },
+};
+
+const STATUS_MESSAGES = {
+  draft: (title) => `"${title}" is now a private draft.`,
+  available: (title) => `"${title}" is now available.`,
+  sold: (title) => `Marked "${title}" as sold.`,
+};
+
 export default function AdminDashboard({ initialProducts = [] }) {
-  const [prevInitialProducts, setPrevInitialProducts] = useState(initialProducts);
+  const [prevInitialProducts, setPrevInitialProducts] =
+    useState(initialProducts);
   const [products, setProducts] = useState(initialProducts);
-  const [filter, setFilter] = useState("all"); // 'all' | 'available' | 'sold'
+  const [filter, setFilter] = useState("all"); // a key of FILTERS
   const [searchQuery, setSearchQuery] = useState("");
   const [editorState, setEditorState] = useState({
     open: false,
     product: null,
   });
-  const [togglingIds, setTogglingIds] = useState({});
+  const [savingIds, setSavingIds] = useState({});
   const [actionError, setActionError] = useState("");
-  const [toast, setToast] = useState(null);
 
   if (prevInitialProducts !== initialProducts) {
     setPrevInitialProducts(initialProducts);
     setProducts(initialProducts);
   }
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 3600);
-    return () => window.clearTimeout(timer);
-  }, [toast]);
 
   const allExistingTags = useMemo(() => {
     const set = new Set();
@@ -52,30 +65,22 @@ export default function AdminDashboard({ initialProducts = [] }) {
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [products]);
 
-  const counts = useMemo(() => {
-    let available = 0;
-    let sold = 0;
-    for (const item of products) {
-      const isSold = !item.isActive || Number(item.stock) <= 0;
-      if (isSold) sold += 1;
-      else available += 1;
-    }
-    return { total: products.length, available, sold };
-  }, [products]);
+  const counts = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(FILTERS).map(([id, { matches }]) => [
+          id,
+          products.filter(matches).length,
+        ])
+      ),
+    [products]
+  );
 
   const filteredProducts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return products.filter((item) => {
-      const isSold = !item.isActive || Number(item.stock) <= 0;
-      if (filter === "available" && isSold) return false;
-      if (filter === "sold" && !isSold) return false;
-      if (!query) return true;
-
-      const haystack = [
-        item.title,
-        item.slug,
-        ...(item.tags || []),
-      ]
+      if (!FILTERS[filter].matches(item)) return false;
+      const haystack = [item.title, item.slug, ...(item.tags || [])]
         .join(" ")
         .toLowerCase();
       return haystack.includes(query);
@@ -92,6 +97,19 @@ export default function AdminDashboard({ initialProducts = [] }) {
     setEditorState({ open: true, product });
   }
 
+  // Opens an unsaved copy, as a draft so it can't go live half finished.
+  function openDuplicate({ id, slug, ...product }) {
+    setActionError("");
+    setEditorState({
+      open: true,
+      product: {
+        ...product,
+        title: `${product.title} (copy)`,
+        status: "draft",
+      },
+    });
+  }
+
   function closeEditor() {
     setEditorState({ open: false, product: null });
   }
@@ -106,31 +124,27 @@ export default function AdminDashboard({ initialProducts = [] }) {
       return [savedProduct, ...prev];
     });
     closeEditor();
-    setToast({
-      message:
-        mode === "edit"
-          ? `Saved changes to "${savedProduct.title}".`
-          : `Added "${savedProduct.title}" to the store.`,
-    });
+    showToast(
+      mode === "edit"
+        ? `Saved changes to "${savedProduct.title}".`
+        : savedProduct.status === "draft"
+          ? `Saved "${savedProduct.title}" as a draft.`
+          : `Added "${savedProduct.title}" to the store.`
+    );
   }
 
   function handleDeleted(deletedId, deletedTitle) {
     setProducts((prev) => prev.filter((item) => item.id !== deletedId));
     closeEditor();
-    setToast({
-      message: `Deleted "${deletedTitle}".`,
-    });
+    showToast(`Deleted "${deletedTitle}".`);
   }
 
-  async function handleToggleSold(product) {
-    const isCurrentlySold = !product.isActive || Number(product.stock) <= 0;
-    const nextMarkSold = !isCurrentlySold;
-
+  async function handleStatusChange(product, status) {
     setActionError("");
-    setTogglingIds((prev) => ({ ...prev, [product.id]: true }));
+    setSavingIds((prev) => ({ ...prev, [product.id]: true }));
 
     try {
-      const result = await toggleProductSoldAction(product.id, nextMarkSold);
+      const result = await setProductStatusAction(product.id, status);
       if (!result?.ok) {
         setActionError(result?.error || "Could not update listing status.");
         return;
@@ -139,15 +153,11 @@ export default function AdminDashboard({ initialProducts = [] }) {
       setProducts((prev) =>
         prev.map((item) => (item.id === product.id ? result.product : item))
       );
-      setToast({
-        message: nextMarkSold
-          ? `Marked "${product.title}" as sold.`
-          : `Marked "${product.title}" as available.`,
-      });
+      showToast(STATUS_MESSAGES[status](product.title));
     } catch {
       setActionError("Unexpected error while updating listing status.");
     } finally {
-      setTogglingIds((prev) => {
+      setSavingIds((prev) => {
         const next = { ...prev };
         delete next[product.id];
         return next;
@@ -164,7 +174,10 @@ export default function AdminDashboard({ initialProducts = [] }) {
       />
 
       <main className={styles.main}>
-        <section className={styles.overviewCard} aria-label="Inventory overview">
+        <section
+          className={styles.overviewCard}
+          aria-label="Inventory overview"
+        >
           <div className={styles.overviewTop}>
             <div className={styles.overviewCopy}>
               <span className={styles.eyebrow}>
@@ -173,25 +186,9 @@ export default function AdminDashboard({ initialProducts = [] }) {
               </span>
               <h1 className={styles.title}>Listings Manager</h1>
               <p className={styles.subtitle}>
-                Add, edit, preview, or mark listings sold. Changes
+                Add, edit, and preview listings, or change their status. Changes
                 show on the storefront as soon as you save.
               </p>
-            </div>
-
-            <div className={styles.statsRow}>
-              <span className={styles.statPill}>
-                <span className={styles.statValue}>{counts.total}</span>
-                <span>Total</span>
-              </span>
-              <span className={styles.statPill}>
-                <span className={styles.accentDot} aria-hidden="true" />
-                <span className={styles.statValue}>{counts.available}</span>
-                <span>Available</span>
-              </span>
-              <span className={styles.statPill}>
-                <span className={styles.statValue}>{counts.sold}</span>
-                <span>Sold</span>
-              </span>
             </div>
           </div>
 
@@ -212,24 +209,20 @@ export default function AdminDashboard({ initialProducts = [] }) {
               role="tablist"
               aria-label="Filter listings by status"
             >
-              {[
-                { id: "all", label: `All (${counts.total})` },
-                { id: "available", label: `Available (${counts.available})` },
-                { id: "sold", label: `Sold (${counts.sold})` },
-              ].map((tab) => {
-                const active = filter === tab.id;
+              {Object.entries(FILTERS).map(([id, { label }]) => {
+                const active = filter === id;
                 return (
                   <button
-                    key={tab.id}
+                    key={id}
                     type="button"
                     role="tab"
                     aria-selected={active}
                     className={`${styles.segmentBtn} ${
                       active ? styles.segmentBtnActive : ""
                     }`}
-                    onClick={() => setFilter(tab.id)}
+                    onClick={() => setFilter(id)}
                   >
-                    {tab.label}
+                    {label} ({counts[id]})
                   </button>
                 );
               })}
@@ -286,22 +279,18 @@ export default function AdminDashboard({ initialProducts = [] }) {
             {filteredProducts.map((product) => {
               const cover = product.images?.[0];
               const imageCount = product.images?.length || 0;
-              const stockNum = Number(product.stock);
-              const isService = isUnlimitedStock(stockNum);
-              const isSold = !product.isActive || stockNum <= 0;
-              const isToggling = Boolean(togglingIds[product.id]);
-
-              const stockLabel = isService
-                ? "Service (unlimited)"
-                : stockNum <= 0
-                  ? "0 in stock"
-                  : `${stockNum} in stock`;
+              const isInStore = product.status === "available";
+              const stockWarning = !FILTERS.low.matches(product)
+                ? null
+                : product.stock > 0
+                  ? "Low stock"
+                  : "Out of stock";
 
               return (
                 <article
                   key={product.id}
                   className={`${styles.rowCard} ${
-                    isSold ? styles.rowCardSold : ""
+                    isInStore ? "" : styles.rowCardSold
                   }`}
                 >
                   <div className={styles.rowMain}>
@@ -323,7 +312,7 @@ export default function AdminDashboard({ initialProducts = [] }) {
 
                     <div className={styles.infoCol}>
                       <div className={styles.titleRow}>
-                        {isSold ? (
+                        {product.status === "draft" ? (
                           <h2 className={styles.itemTitle}>{product.title}</h2>
                         ) : (
                           <h2 className={styles.itemTitle}>
@@ -336,15 +325,15 @@ export default function AdminDashboard({ initialProducts = [] }) {
                           </h2>
                         )}
 
-                        <span className={styles.statusPill}>
-                          {!isSold ? (
+                        {stockWarning ? (
+                          <span className={styles.statusPill}>
                             <span
                               className={styles.accentDot}
                               aria-hidden="true"
                             />
-                          ) : null}
-                          <span>{isSold ? "Sold" : "Available"}</span>
-                        </span>
+                            {stockWarning}
+                          </span>
+                        ) : null}
                       </div>
 
                       <div className={styles.metaRow}>
@@ -354,7 +343,11 @@ export default function AdminDashboard({ initialProducts = [] }) {
                         <span className={styles.metaDivider} aria-hidden="true">
                           ·
                         </span>
-                        <span className={styles.stockText}>{stockLabel}</span>
+                        <span className={styles.stockText}>
+                          {isUnlimitedStock(product.stock)
+                            ? "Service (unlimited)"
+                            : `${product.stock} in stock`}
+                        </span>
                         <span className={styles.metaDivider} aria-hidden="true">
                           ·
                         </span>
@@ -374,23 +367,22 @@ export default function AdminDashboard({ initialProducts = [] }) {
                   </div>
 
                   <div className={styles.rowActions}>
-                    <div className={styles.soldControl}>
-                      <span
-                        id={`sold-label-${product.id}`}
-                        className={styles.soldLabel}
-                      >
-                        Mark sold
-                      </span>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={isSold}
-                        aria-labelledby={`sold-label-${product.id}`}
-                        className={styles.toggle}
-                        onClick={() => handleToggleSold(product)}
-                        disabled={isToggling}
-                      />
-                    </div>
+                    <StatusSelect
+                      status={product.status}
+                      onChange={(status) => handleStatusChange(product, status)}
+                      aria-label={`Status of ${product.title}`}
+                      disabled={savingIds[product.id]}
+                    />
+
+                    <button
+                      type="button"
+                      className={styles.editBtn}
+                      onClick={() => openDuplicate(product)}
+                      aria-label={`Duplicate ${product.title}`}
+                    >
+                      <CopyIcon size={16} />
+                      <span>Duplicate</span>
+                    </button>
 
                     <button
                       type="button"
@@ -411,21 +403,6 @@ export default function AdminDashboard({ initialProducts = [] }) {
       <Footer />
 
       <BackToTop />
-
-      {toast ? (
-        <div className={styles.toast} role="status" aria-live="polite">
-          <span className={styles.accentDot} aria-hidden="true" />
-          <span className={styles.toastText}>{toast.message}</span>
-          <button
-            type="button"
-            className={styles.toastClose}
-            onClick={() => setToast(null)}
-            aria-label="Dismiss notification"
-          >
-            <CloseIcon size={14} />
-          </button>
-        </div>
-      ) : null}
 
       {editorState.open ? (
         <ProductFormEditor

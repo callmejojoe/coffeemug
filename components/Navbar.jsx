@@ -157,10 +157,11 @@ export default function Navbar({ variant = "home" }) {
                 className={styles.cartBtn}
                 aria-expanded={cartOpen}
                 aria-haspopup="dialog"
+                aria-label={`Cart, ${totalCount} ${totalCount === 1 ? "item" : "items"}`}
                 onClick={() => setCartOpen((prev) => !prev)}
               >
                 <ShoppingBagIcon size={18} />
-                <span>Cart</span>
+                <span className={styles.cartLabel}>Cart</span>
                 <span className={styles.countBadge}>
                   {isReady ? totalCount : "·"}
                 </span>

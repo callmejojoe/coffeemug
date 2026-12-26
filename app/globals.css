@@ -7,7 +7,7 @@
   /* Text (Shades of Black) */
   --text-primary: #1E1C1A;
   --text-secondary: #57534E;
-  --text-tertiary: #78736D;
+  --text-tertiary: #6B6660;
 
   /* Accent (Peach — one only) */
   --accent: #F4A282;
@@ -69,6 +69,13 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 100px; /* room for the sticky header */
+}
+
+/* Stops the page scrolling behind an open dialog, without a sideways jump. */
+html:has(dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
 }
 
 html,

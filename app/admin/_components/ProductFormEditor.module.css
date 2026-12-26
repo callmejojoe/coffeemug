@@ -1,20 +1,10 @@
-.scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: var(--scrim);
-  backdrop-filter: blur(4px);
-  display: grid;
-  place-items: center;
-  padding: var(--s-5);
-}
-
 .modal {
   position: relative;
   width: 100%;
   max-width: 880px;
-  max-height: 92vh;
+  max-height: 100%;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--bg);
   border-radius: var(--r-xl);
   padding: var(--s-6);
@@ -68,6 +58,7 @@
   font-weight: 600;
   line-height: 1.25;
   color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
 .closeBtn {
@@ -124,8 +115,10 @@
   color: var(--text-primary);
 }
 
+/* Not a grid: a sticky grid item can't leave its own row. */
 .form {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--s-5);
 }
 
@@ -161,7 +154,7 @@
   border-radius: var(--r-pill);
   box-shadow: var(--inset-sm);
   font-family: var(--font);
-  font-size: 15px;
+  font-size: 16px; /* iOS zooms in on smaller fields */
   font-weight: 500;
   transition: box-shadow var(--t-base) var(--ease);
 }
@@ -192,7 +185,7 @@
   border-radius: var(--r-md);
   box-shadow: var(--inset-sm);
   font-family: var(--font);
-  font-size: 15px;
+  font-size: 16px; /* iOS zooms in on smaller fields */
   font-weight: 400;
   line-height: 1.55;
   resize: vertical;
@@ -226,6 +219,13 @@
   color: var(--text-primary);
 }
 
+.slugWarning {
+  display: block;
+  margin-top: var(--s-1);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
 .statusRow {
   background: var(--bg);
   border-radius: var(--r-lg);
@@ -241,63 +241,6 @@
 .statusCopy {
   display: grid;
   gap: var(--s-1);
-}
-
-.switchWrap {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-3);
-}
-
-.switchLabel {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.toggle {
-  position: relative;
-  width: 64px;
-  height: 32px;
-  border-radius: var(--r-pill);
-  background: var(--bg);
-  box-shadow: var(--inset-sm);
-  cursor: pointer;
-  border: none;
-  flex-shrink: 0;
-  transition: box-shadow var(--t-base) var(--ease);
-}
-
-.toggle::after {
-  content: "";
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--bg);
-  box-shadow: var(--raised-xs);
-  transition:
-    transform var(--t-base) var(--ease),
-    background var(--t-base) var(--ease);
-}
-
-.toggle[aria-checked="true"]::after {
-  transform: translateX(32px);
-  background: var(--accent);
-}
-
-.toggle:focus-visible {
-  outline: none;
-  box-shadow:
-    var(--inset-sm),
-    0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
-}
-
-.toggle:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .sectionWell {
@@ -646,21 +589,39 @@
     0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
-.footerActions {
+.moreActions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
   gap: var(--s-4);
-  padding-top: var(--s-2);
 }
 
-.footerLeft,
-.footerRight {
+/* Stays at the bottom of the scrolling area while the form is longer than it. */
+.saveBar {
+  position: sticky;
+  bottom: calc(-1 * var(--s-6)); /* reaches over the dialog's padding */
+  z-index: 5;
+  margin: 0 calc(-1 * var(--s-6)) calc(-1 * var(--s-6));
+  padding: var(--s-4) var(--s-6);
+  background: var(--bg);
+  box-shadow: 0 -8px 16px var(--shadow-dark);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-4);
+  justify-content: flex-end;
+  gap: var(--s-3);
+}
+
+.saveError {
+  flex: 1 1 240px;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.saveError svg {
+  flex-shrink: 0;
 }
 
 .secondaryBtn {
@@ -769,17 +730,6 @@
   }
 }
 
-.confirmScrim {
-  position: fixed;
-  inset: 0;
-  z-index: 65;
-  background: var(--scrim);
-  backdrop-filter: blur(4px);
-  display: grid;
-  place-items: center;
-  padding: var(--s-5);
-}
-
 .confirmCard {
   width: 100%;
   max-width: 440px;
@@ -832,5 +782,24 @@
 @media (min-width: 640px) {
   .twoCol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .modal {
+    padding: var(--s-5);
+    border-radius: var(--r-lg);
+  }
+
+  .saveBar {
+    bottom: calc(-1 * var(--s-5));
+    margin: 0 calc(-1 * var(--s-5)) calc(-1 * var(--s-5));
+    padding: var(--s-3) var(--s-5);
+  }
+
+  .saveBar .primaryBtn {
+    flex: 1;
+    padding: 0 var(--s-3);
+    white-space: nowrap;
   }
 }
