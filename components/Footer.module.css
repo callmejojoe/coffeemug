@@ -69,3 +69,34 @@
   border-radius: var(--r-sm);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
 }
+
+.details {
+  width: 100%;
+  background: var(--bg);
+  border-radius: var(--r-md);
+  padding: var(--s-4) var(--s-5);
+  box-shadow: var(--inset-sm);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--s-4) var(--s-5);
+}
+
+.detail {
+  display: grid;
+  gap: var(--s-1);
+  align-content: start;
+}
+
+.detailLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.detailValue {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

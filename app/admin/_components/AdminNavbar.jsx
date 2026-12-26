@@ -6,13 +6,22 @@ import { useRouter } from "next/navigation";
 import {
   ExternalLinkIcon,
   LogOutIcon,
-  MugIcon,
   PlusIcon,
 } from "@/components/Icons";
+import BrandName from "@/components/BrandName";
+import { useSettings } from "@/components/SettingsProvider";
+import StoreLogo from "@/components/StoreLogo";
 import { authClient } from "@/lib/auth-client";
 import styles from "./AdminNavbar.module.css";
 
-export default function AdminNavbar({ onAdd, onLogoutError }) {
+const SECTIONS = [
+  { id: "listings", label: "Listings", href: "/admin" },
+  { id: "orders", label: "Orders", href: "/admin/orders" },
+  { id: "settings", label: "Settings", href: "/admin/settings" },
+];
+
+export default function AdminNavbar({ active, onAdd, onLogoutError }) {
+  const { storeName } = useSettings();
   const router = useRouter();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -40,13 +49,13 @@ export default function AdminNavbar({ onAdd, onLogoutError }) {
       <nav className={styles.bar} aria-label="Admin navigation">
         <Link href="/" className={styles.brandLink}>
           <span className={styles.avatar} aria-hidden="true">
-            <MugIcon size={22} />
+            <StoreLogo />
           </span>
           <span className={styles.brandText}>
             <span className={styles.brandName}>
-              <span className={styles.brandOutline}>Coffee</span>Mug
+              <BrandName name={storeName} />
             </span>
-            <span className={styles.brandSub}>Admin Studio · by Coffeex86</span>
+            <span className={styles.brandSub}>Admin Studio</span>
           </span>
         </Link>
 
@@ -70,15 +79,28 @@ export default function AdminNavbar({ onAdd, onLogoutError }) {
             <span>{isLoggingOut ? "Signing out..." : "Log out"}</span>
           </button>
 
-          <button
-            type="button"
-            className={styles.addBtn}
-            onClick={onAdd}
-          >
-            <PlusIcon size={18} />
-            <span>Add</span>
-          </button>
+          {onAdd ? (
+            <button type="button" className={styles.addBtn} onClick={onAdd}>
+              <PlusIcon size={18} />
+              <span>Add</span>
+            </button>
+          ) : null}
         </div>
+      </nav>
+
+      <nav className={styles.sections} aria-label="Admin sections">
+        {SECTIONS.map((section) => (
+          <Link
+            key={section.id}
+            href={section.href}
+            className={`${styles.sectionLink} ${
+              active === section.id ? styles.sectionLinkActive : ""
+            }`}
+            aria-current={active === section.id ? "page" : undefined}
+          >
+            {section.label}
+          </Link>
+        ))}
       </nav>
     </header>
   );

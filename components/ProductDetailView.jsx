@@ -2,10 +2,12 @@
 
 import { useId, useState } from "react";
 import { addToCart } from "@/lib/cart";
+import { isUnlimitedStock } from "@/lib/constants";
 import { normalizeProductImages } from "@/lib/images";
 import { formatMoney } from "@/lib/money";
-import { buildWhatsAppOrderUrl } from "@/lib/whatsapp";
+import { useOrder } from "@/lib/use-order";
 import {
+  AlertCircleIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
   CheckIcon,
@@ -13,9 +15,11 @@ import {
   MinusIcon,
   PlusIcon,
 } from "./Icons";
+import OrderNotice from "./OrderNotice";
 import ProductCard from "./ProductCard";
 import ProductImage from "./ProductImage";
 import QuickViewModal from "./QuickViewModal";
+import { useSettings } from "./SettingsProvider";
 import styles from "./ProductDetailView.module.css";
 
 export default function ProductDetailView({
@@ -28,6 +32,8 @@ export default function ProductDetailView({
   const [cartState, setCartState] = useState("idle");
   const [quickViewProduct, setQuickViewProduct] = useState(null);
   const relatedHeadingId = useId();
+  const { storeName } = useSettings();
+  const { isOrdering, orderError, placedOrder, placeOrder } = useOrder();
 
   const images = normalizeProductImages(product.images, product.title);
   const totalImages = images.length;
@@ -36,7 +42,7 @@ export default function ProductDetailView({
   const activeImage = images[safeIndex];
   const stockNum = Number(product.stock);
   const isOutOfStock = stockNum <= 0;
-  const showStock = stockNum < 200000;
+  const showStock = !isUnlimitedStock(stockNum);
   const maxQty = Math.max(1, stockNum || 1);
 
   // Surround the expanded card on wide screens when at least 2 related items exist
@@ -50,12 +56,10 @@ export default function ProductDetailView({
   function handleAddToCart() {
     if (cartState === "adding" || isOutOfStock) return;
     setCartState("adding");
-    if (!preview) {
-      addToCart({ ...product, images }, qty);
-    }
+    const added = preview || addToCart({ ...product, images }, qty);
 
     window.setTimeout(() => {
-      setCartState("added");
+      setCartState(added ? "added" : "full");
       window.setTimeout(() => setCartState("idle"), 1500);
     }, 180);
   }
@@ -67,15 +71,6 @@ export default function ProductDetailView({
   function goNextImage() {
     setActiveImageIndex((prev) => (prev + 1) % totalImages);
   }
-
-  const whatsappUrl = buildWhatsAppOrderUrl([
-    {
-      title: product.title,
-      priceMinor: product.priceMinor,
-      currency: product.currency,
-      qty,
-    },
-  ]);
 
   return (
     <div className={styles.stage}>
@@ -152,14 +147,14 @@ export default function ProductDetailView({
           <div className={styles.infoCol}>
             <span className={styles.eyebrow}>
               <span className={styles.accentDot} aria-hidden="true" />
-              CoffeeMug Listing
+              {storeName} Listing
             </span>
 
             <h1 className={styles.title}>{product.title}</h1>
 
             <div className={styles.metaRow}>
               <span className={styles.price}>
-                {formatMoney(product.priceMinor, product.currency)}
+                {formatMoney(product.priceMinor)}
               </span>
               {showStock ? (
                 <span className={styles.stock}>
@@ -228,6 +223,11 @@ export default function ProductDetailView({
                     <CheckIcon size={18} />
                     <span>Added to cart</span>
                   </>
+                ) : cartState === "full" ? (
+                  <>
+                    <AlertCircleIcon size={18} />
+                    <span>Cart is full</span>
+                  </>
                 ) : (
                   <>
                     <PlusIcon size={18} />
@@ -236,30 +236,30 @@ export default function ProductDetailView({
                 )}
               </button>
 
-              {isOutOfStock || preview ? (
-                <button
-                  type="button"
-                  className={styles.primaryBtn}
-                  disabled={isOutOfStock}
-                  onClick={(event) => {
-                    if (preview) event.preventDefault();
-                  }}
-                >
+              <button
+                type="button"
+                className={styles.primaryBtn}
+                disabled={isOutOfStock || isOrdering}
+                onClick={() => {
+                  if (!preview) placeOrder([{ slug: product.slug, qty }]);
+                }}
+              >
+                {isOrdering ? (
+                  <span className={styles.spinner} aria-hidden="true" />
+                ) : (
                   <MessageCircleIcon size={18} />
-                  <span>{isOutOfStock ? "Unavailable" : "Order now"}</span>
-                </button>
-              ) : (
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={styles.primaryBtn}
-                >
-                  <MessageCircleIcon size={18} />
-                  <span>Order now</span>
-                </a>
-              )}
+                )}
+                <span>
+                  {isOutOfStock
+                    ? "Unavailable"
+                    : isOrdering
+                      ? "Saving order..."
+                      : "Order now"}
+                </span>
+              </button>
             </div>
+
+            <OrderNotice error={orderError} order={placedOrder} />
           </div>
         </section>
 

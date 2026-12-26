@@ -1,4 +1,6 @@
 import { Poppins } from "next/font/google";
+import { SettingsProvider } from "@/components/SettingsProvider";
+import { getStoreSettings } from "@/lib/settings";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -7,16 +9,27 @@ const poppins = Poppins({
   weight: ["300", "400", "500", "600"],
 });
 
-export const metadata = {
-  title: "CoffeeMug — Storefront & Services",
-  description:
-    "CoffeeMug is a store page for coffee (go figure). Services I offer and stuff I wanna sell are available for your perusal below.",
-};
+export async function generateMetadata() {
+  const { storeName, bio, faviconUrl } = await getStoreSettings();
 
-export default function RootLayout({ children }) {
+  return {
+    title: {
+      default: `${storeName} — Storefront & Services`,
+      template: `%s — ${storeName}`,
+    },
+    description: bio || `Browse ${storeName} and order directly on WhatsApp.`,
+    icons: { icon: faviconUrl || "/favicon.ico" },
+  };
+}
+
+export default async function RootLayout({ children }) {
+  const settings = await getStoreSettings();
+
   return (
     <html lang="en" className={poppins.variable}>
-      <body>{children}</body>
+      <body>
+        <SettingsProvider settings={settings}>{children}</SettingsProvider>
+      </body>
     </html>
   );
 }

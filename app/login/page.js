@@ -4,8 +4,8 @@ import LoginForm from "./LoginForm";
 import styles from "./page.module.css";
 
 export const metadata = {
-  title: "Admin Login — CoffeeMug",
-  description: "Sign in to manage CoffeeMug listings.",
+  title: "Admin Login",
+  description: "Sign in to manage this store.",
   robots: {
     index: false,
     follow: false,

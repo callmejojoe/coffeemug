@@ -5,7 +5,7 @@ import Navbar from "@/components/Navbar";
 import styles from "./page.module.css";
 
 export const metadata = {
-  title: "Your Cart — CoffeeMug",
+  title: "Your Cart",
   description: "Review items saved on your device and order via WhatsApp.",
 };
 

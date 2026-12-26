@@ -1,0 +1,4 @@
+.outline {
+  -webkit-text-stroke: 1.25px var(--text-primary);
+  color: transparent;
+}

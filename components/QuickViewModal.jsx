@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { addToCart } from "@/lib/cart";
+import { isUnlimitedStock } from "@/lib/constants";
 import { normalizeProductImages } from "@/lib/images";
 import { formatMoney } from "@/lib/money";
 import {
+  AlertCircleIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
   CheckIcon,
@@ -16,7 +18,7 @@ import ProductImage from "./ProductImage";
 import styles from "./QuickViewModal.module.css";
 
 export default function QuickViewModal({ product, onClose, preview = false }) {
-  const [added, setAdded] = useState(false);
+  const [cartState, setCartState] = useState("idle"); // 'idle' | 'added' | 'full'
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   const images = product
@@ -44,14 +46,12 @@ export default function QuickViewModal({ product, onClose, preview = false }) {
 
   if (!product) return null;
 
-  const showStock = Number(product.stock) < 200000;
+  const showStock = !isUnlimitedStock(product.stock);
 
   function handleAdd() {
-    if (!preview) {
-      addToCart({ ...product, images }, 1);
-    }
-    setAdded(true);
-    window.setTimeout(() => setAdded(false), 1500);
+    const added = preview || addToCart({ ...product, images }, 1);
+    setCartState(added ? "added" : "full");
+    window.setTimeout(() => setCartState("idle"), 1500);
   }
 
   function goPrev() {
@@ -161,7 +161,7 @@ export default function QuickViewModal({ product, onClose, preview = false }) {
 
             <div className={styles.metaRow}>
               <span className={styles.price}>
-                {formatMoney(product.priceMinor, product.currency)}
+                {formatMoney(product.priceMinor)}
               </span>
               {showStock ? (
                 <span className={styles.stock}>
@@ -174,7 +174,7 @@ export default function QuickViewModal({ product, onClose, preview = false }) {
             <div className={styles.descriptionWell}>
               <p className={styles.description}>
                 {product.description ||
-                  "Available now on CoffeeMug. Open the full page for related pieces and direct WhatsApp ordering."}
+                  "Available now. Open the full page for related pieces and direct WhatsApp ordering."}
               </p>
             </div>
 
@@ -182,14 +182,19 @@ export default function QuickViewModal({ product, onClose, preview = false }) {
               <button
                 type="button"
                 className={`${styles.secondaryBtn} ${
-                  added ? styles.secondaryBtnAdded : ""
+                  cartState === "added" ? styles.secondaryBtnAdded : ""
                 }`}
                 onClick={handleAdd}
               >
-                {added ? (
+                {cartState === "added" ? (
                   <>
                     <CheckIcon size={18} />
                     <span>Added to cart</span>
+                  </>
+                ) : cartState === "full" ? (
+                  <>
+                    <AlertCircleIcon size={18} />
+                    <span>Cart is full</span>
                   </>
                 ) : (
                   <>

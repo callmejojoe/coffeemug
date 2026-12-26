@@ -2,32 +2,24 @@ import { NextResponse } from "next/server";
 import { inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { products } from "@/db/schema";
+import { parseCartItems } from "@/lib/cart-input";
+import { isUnlimitedStock } from "@/lib/constants";
 import { normalizeProductImages } from "@/lib/images";
 
 export async function POST(request) {
   try {
-    const body = await request.json();
-    const rawItems = Array.isArray(body) ? body : body?.items;
-
-    if (!Array.isArray(rawItems)) {
-      return NextResponse.json(
-        { error: "Invalid cart payload" },
-        { status: 400 }
-      );
+    const { items, error } = parseCartItems(
+      await request.json().catch(() => null)
+    );
+    if (error) {
+      return NextResponse.json({ error }, { status: 400 });
     }
 
-    const normalizedInput = rawItems
-      .filter((item) => item && typeof item.slug === "string" && item.slug.trim())
-      .map((item) => ({
-        slug: item.slug.trim(),
-        qty: Math.max(1, Math.floor(Number(item.qty) || 1)),
-      }));
-
-    if (normalizedInput.length === 0) {
+    if (items.length === 0) {
       return NextResponse.json({ items: [] });
     }
 
-    const slugs = Array.from(new Set(normalizedInput.map((item) => item.slug)));
+    const slugs = items.map((item) => item.slug);
     const rows = await db
       .select()
       .from(products)
@@ -35,7 +27,7 @@ export async function POST(request) {
 
     const bySlug = new Map(rows.map((row) => [row.slug, row]));
 
-    const reconciled = normalizedInput.map((entry) => {
+    const reconciled = items.map((entry) => {
       const row = bySlug.get(entry.slug);
       if (!row) {
         return {
@@ -55,22 +47,21 @@ export async function POST(request) {
           status: "unavailable",
           title: row.title,
           priceMinor: row.priceMinor,
-          currency: row.currency || "NGN",
           image: coverUrl,
           stock,
           requestedQty: entry.qty,
         };
       }
 
-      const isUnlimited = stock >= 200000;
-      const clampedQty = isUnlimited ? entry.qty : Math.min(entry.qty, stock);
+      const clampedQty = isUnlimitedStock(stock)
+        ? entry.qty
+        : Math.min(entry.qty, stock);
 
       return {
         slug: row.slug,
         status: "available",
         title: row.title,
         priceMinor: row.priceMinor,
-        currency: row.currency || "NGN",
         image: coverUrl,
         stock,
         qty: Math.max(1, clampedQty),

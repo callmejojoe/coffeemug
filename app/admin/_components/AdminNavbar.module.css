@@ -1,6 +1,8 @@
 .wrapper {
   position: relative;
   z-index: 30;
+  display: grid;
+  gap: var(--s-5);
 }
 
 .bar {
@@ -55,11 +57,6 @@
   font-weight: 600;
   line-height: 1.15;
   color: var(--text-primary);
-}
-
-.brandOutline {
-  -webkit-text-stroke: 1.25px var(--text-primary);
-  color: transparent;
 }
 
 .brandSub {
@@ -201,6 +198,52 @@
     0 10px 20px var(--accent-shadow),
     -4px -4px 10px var(--shadow-light),
     0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.sections {
+  justify-self: start;
+  max-width: 100%;
+  padding: var(--s-1);
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  box-shadow: var(--inset-sm);
+  display: inline-flex;
+  gap: var(--s-1);
+}
+
+.sectionLink {
+  min-height: 44px;
+  padding: 0 var(--s-4);
+  border-radius: var(--r-pill);
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition:
+    box-shadow var(--t-base) var(--ease),
+    color var(--t-base) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+
+.sectionLink:hover {
+  color: var(--text-primary);
+}
+
+.sectionLink:active {
+  transform: scale(0.98);
+}
+
+.sectionLinkActive {
+  background: var(--bg);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: var(--raised-xs);
+}
+
+.sectionLink:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
 @media (min-width: 640px) {

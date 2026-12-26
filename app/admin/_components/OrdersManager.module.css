@@ -1,0 +1,122 @@
+.filters {
+  justify-self: start;
+  border-radius: var(--r-lg);
+}
+
+.orderCard {
+  background: var(--bg);
+  border-radius: var(--r-lg);
+  padding: var(--s-5);
+  box-shadow: var(--raised-md);
+  display: grid;
+  gap: var(--s-4);
+}
+
+.orderHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+
+.orderCopy {
+  display: grid;
+  gap: var(--s-1);
+}
+
+.orderCode {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--text-primary);
+}
+
+.date {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.statusField {
+  height: 44px;
+  padding: 0 var(--s-4);
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  box-shadow: var(--raised-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  transition: box-shadow var(--t-base) var(--ease);
+}
+
+.statusField:hover {
+  box-shadow: var(--raised-md);
+}
+
+.statusField:focus-within {
+  box-shadow:
+    var(--raised-sm),
+    0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.statusDotActive {
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-shadow);
+}
+
+.statusSelect {
+  height: 100%;
+  border: none;
+  outline: none;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.statusSelect:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.items {
+  list-style: none;
+  background: var(--bg);
+  border-radius: var(--r-md);
+  padding: var(--s-4) var(--s-5);
+  box-shadow: var(--inset-sm);
+  display: grid;
+  gap: var(--s-3);
+}
+
+.item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-4);
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.item > :last-child {
+  flex-shrink: 0;
+}
+
+.qty {
+  color: var(--text-secondary);
+}
+
+.total {
+  font-size: 16px;
+  font-weight: 600;
+}

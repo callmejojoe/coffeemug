@@ -25,15 +25,15 @@ export async function generateMetadata({ params }) {
 
   if (!product) {
     return {
-      title: "Listing Not Found — CoffeeMug",
+      title: "Listing Not Found",
     };
   }
 
   return {
-    title: `${product.title} — CoffeeMug`,
+    title: product.title,
     description:
       product.description ||
-      "View listing details and order directly via WhatsApp on CoffeeMug.",
+      "View listing details and order directly via WhatsApp.",
   };
 }
 

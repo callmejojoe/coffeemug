@@ -15,13 +15,13 @@ import {
   TrashIcon,
 } from "@/components/Icons";
 import ProductImage from "@/components/ProductImage";
+import { UNLIMITED_STOCK, isUnlimitedStock } from "@/lib/constants";
 import { isValidImageUrl, normalizeProductImages } from "@/lib/images";
 import { formatMoney } from "@/lib/money";
 import { deleteProductAction, saveProductAction } from "../actions";
 import ListingPreviewModal from "./ListingPreviewModal";
+import MediaUploadButton from "./MediaUploadButton";
 import styles from "./ProductFormEditor.module.css";
-
-const CURRENCIES = ["NGN", "USD", "GBP", "EUR"];
 
 function formatEditablePrice(priceMinor) {
   const num = Number(priceMinor || 0) / 100;
@@ -61,9 +61,8 @@ export default function ProductFormEditor({
       title: (product?.title || "").trim(),
       slug: (product?.slug || "").trim(),
       price: product ? formatEditablePrice(product.priceMinor) : "",
-      currency: product?.currency || "NGN",
       stock: product
-        ? Number(product.stock) >= 200000
+        ? isUnlimitedStock(product.stock)
           ? ""
           : String(product.stock)
         : "",
@@ -83,10 +82,9 @@ export default function ProductFormEditor({
   const [price, setPrice] = useState(
     product ? formatEditablePrice(product.priceMinor) : ""
   );
-  const [currency, setCurrency] = useState(product?.currency || "NGN");
   const [stock, setStock] = useState(
     product
-      ? Number(product.stock) >= 200000
+      ? isUnlimitedStock(product.stock)
         ? ""
         : String(product.stock)
       : ""
@@ -125,7 +123,6 @@ export default function ProductFormEditor({
       title.trim() !== initialSnapshot.title ||
       slug.trim() !== initialSnapshot.slug ||
       price.trim() !== initialSnapshot.price ||
-      currency !== initialSnapshot.currency ||
       stock.trim() !== initialSnapshot.stock ||
       isActive !== initialSnapshot.isActive ||
       description.trim() !== initialSnapshot.description ||
@@ -136,7 +133,6 @@ export default function ProductFormEditor({
     title,
     slug,
     price,
-    currency,
     stock,
     isActive,
     description,
@@ -195,7 +191,7 @@ export default function ProductFormEditor({
     const trimmedStock = stock.trim();
     const parsedStock =
       trimmedStock === ""
-        ? 200000
+        ? UNLIMITED_STOCK
         : Math.max(0, Math.floor(Number(trimmedStock) || 0));
 
     return {
@@ -204,7 +200,6 @@ export default function ProductFormEditor({
       title: trimmedTitle,
       description: description.trim() || null,
       priceMinor: livePriceMinor ?? 0,
-      currency,
       stock: parsedStock,
       isActive,
       images: normalizeProductImages(currentCleanedImages, trimmedTitle),
@@ -216,7 +211,6 @@ export default function ProductFormEditor({
     title,
     description,
     livePriceMinor,
-    currency,
     stock,
     isActive,
     currentCleanedImages,
@@ -268,6 +262,10 @@ export default function ProductFormEditor({
 
   function handleAddImageSlot() {
     setImages((prev) => [...prev, ""]);
+  }
+
+  function handleImageUploaded(url) {
+    setImages((prev) => [...prev.filter((item) => item.trim()), url]);
   }
 
   function handleRemoveImageSlot(index) {
@@ -364,7 +362,6 @@ export default function ProductFormEditor({
         title: title.trim(),
         slug: slug.trim(),
         price: price.trim(),
-        currency,
         stock: stock.trim(),
         isActive,
         description: description.trim(),
@@ -429,7 +426,7 @@ export default function ProductFormEditor({
               ) : null}
             </span>
             <h2 id="product-editor-title" className={styles.title}>
-              {isEdit ? product.title : "Add a CoffeeMug Listing"}
+              {isEdit ? product.title : "Add a Listing"}
             </h2>
           </div>
 
@@ -501,10 +498,10 @@ export default function ProductFormEditor({
             </div>
           </div>
 
-          <div className={styles.threeCol}>
+          <div className={styles.twoCol}>
             <div className={styles.field}>
               <label htmlFor="editor-price" className={styles.label}>
-                Price ({currency}) <span className={styles.requiredMark}>*</span>
+                Price (₦) <span className={styles.requiredMark}>*</span>
               </label>
               <input
                 id="editor-price"
@@ -529,29 +526,10 @@ export default function ProductFormEditor({
               ) : (
                 <span className={styles.helperText}>
                   {livePriceMinor !== null
-                    ? `Displays as ${formatMoney(livePriceMinor, currency)}`
-                    : "Enter amount in major units (e.g. 30000 for ₦30,000)"}
+                    ? `Displays as ${formatMoney(livePriceMinor)}`
+                    : "Enter the amount in naira (e.g. 30000 for ₦30,000)"}
                 </span>
               )}
-            </div>
-
-            <div className={styles.field}>
-              <label htmlFor="editor-currency" className={styles.label}>
-                Currency
-              </label>
-              <select
-                id="editor-currency"
-                className={styles.select}
-                value={currency}
-                onChange={(event) => setCurrency(event.target.value)}
-                disabled={isBusy}
-              >
-                {CURRENCIES.map((code) => (
-                  <option key={code} value={code}>
-                    {code}
-                  </option>
-                ))}
-              </select>
             </div>
 
             <div className={styles.field}>
@@ -641,15 +619,24 @@ export default function ProductFormEditor({
                 </div>
               </div>
 
-              <button
-                type="button"
-                className={styles.smallBtn}
-                onClick={handleAddImageSlot}
-                disabled={isBusy}
-              >
-                <PlusIcon size={16} />
-                <span>Add image</span>
-              </button>
+              <div className={styles.imageControls}>
+                <MediaUploadButton
+                  label="Upload photos"
+                  multiple
+                  onUploaded={handleImageUploaded}
+                  onError={setFormError}
+                  disabled={isBusy}
+                />
+                <button
+                  type="button"
+                  className={styles.smallBtn}
+                  onClick={handleAddImageSlot}
+                  disabled={isBusy}
+                >
+                  <PlusIcon size={16} />
+                  <span>Add by URL</span>
+                </button>
+              </div>
             </div>
 
             {fieldErrors.images ? (
@@ -659,8 +646,7 @@ export default function ProductFormEditor({
             {images.length === 0 ? (
               <div className={styles.emptySubWell}>
                 <p className={styles.helperText}>
-                  No image URLs added yet. Click &ldquo;Add image&rdquo; to add
-                  a cover and gallery photos.
+                  No images yet. Upload photos or add them by URL.
                 </p>
               </div>
             ) : (

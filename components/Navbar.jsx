@@ -9,15 +9,18 @@ import {
   ArrowRightIcon,
   CloseIcon,
   ExternalLinkIcon,
-  MugIcon,
   ShoppingBagIcon,
   TrashIcon,
 } from "./Icons";
+import BrandName from "./BrandName";
 import ProductImage from "./ProductImage";
+import { useSettings } from "./SettingsProvider";
+import StoreLogo from "./StoreLogo";
 import styles from "./Navbar.module.css";
 
 export default function Navbar({ variant = "home" }) {
   const { items, isReady, totalCount, removeItem, syncItems } = useCart();
+  const { storeName, tagline, websiteUrl, contactUrl } = useSettings();
   const [cartOpen, setCartOpen] = useState(false);
   const [reconcileMap, setReconcileMap] = useState({});
   const wrapRef = useRef(null);
@@ -102,37 +105,43 @@ export default function Navbar({ variant = "home" }) {
       <nav className={styles.bar} aria-label="Primary navigation">
         <Link href="/" className={styles.brandLink}>
           <span className={styles.avatar} aria-hidden="true">
-            <MugIcon size={22} />
+            <StoreLogo />
           </span>
           <span className={styles.brandText}>
             <span className={styles.brandName}>
-              <span className={styles.brandOutline}>Coffee</span>Mug
+              <BrandName name={storeName} />
             </span>
-            <span className={styles.brandSub}>by Coffeex86</span>
+            {tagline ? (
+              <span className={styles.brandSub}>{tagline}</span>
+            ) : null}
           </span>
         </Link>
 
         <div className={styles.navActions}>
           {variant === "home" ? (
             <>
-              <a
-                href="https://coffeex86.netlify.app"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.navLink}
-              >
-                <span>Home</span>
-                <ExternalLinkIcon size={14} />
-              </a>
-              <a
-                href="https://coffeex86.netlify.app/pages/contact"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.navLink}
-              >
-                <span>Connect</span>
-                <ExternalLinkIcon size={14} />
-              </a>
+              {websiteUrl ? (
+                <a
+                  href={websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.navLink}
+                >
+                  <span>Home</span>
+                  <ExternalLinkIcon size={14} />
+                </a>
+              ) : null}
+              {contactUrl ? (
+                <a
+                  href={contactUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.navLink}
+                >
+                  <span>Connect</span>
+                  <ExternalLinkIcon size={14} />
+                </a>
+              ) : null}
             </>
           ) : (
             <Link href="/" className={styles.navLink}>
@@ -226,8 +235,7 @@ export default function Navbar({ variant = "home" }) {
                                   : status === "unavailable"
                                     ? "Sold out / unavailable"
                                     : `${item.qty} × ${formatMoney(
-                                        item.priceMinor,
-                                        item.currency
+                                        item.priceMinor
                                       )}`}
                               </span>
                             </div>
@@ -249,12 +257,7 @@ export default function Navbar({ variant = "home" }) {
                     {items.length > 0 ? (
                       <div className={styles.subtotalRow}>
                         <span>Subtotal</span>
-                        <span>
-                          {formatMoney(
-                            activeSubtotalMinor,
-                            items[0]?.currency || "NGN"
-                          )}
-                        </span>
+                        <span>{formatMoney(activeSubtotalMinor)}</span>
                       </div>
                     ) : null}
                     <Link

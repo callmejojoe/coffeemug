@@ -4,16 +4,19 @@ import FaqAccordion from "@/components/FaqAccordion";
 import Footer from "@/components/Footer";
 import { ArrowLeftIcon, ExternalLinkIcon } from "@/components/Icons";
 import Navbar from "@/components/Navbar";
-import { FAQ_ITEMS } from "@/lib/faq-data";
+import { buildFaqItems } from "@/lib/faq-data";
+import { getStoreSettings } from "@/lib/settings";
 import styles from "./page.module.css";
 
 export const metadata = {
-  title: "FAQ — CoffeeMug",
+  title: "FAQ",
   description:
-    "How CoffeeMug works: browsing listings, local device cart, and ordering via WhatsApp.",
+    "How it works: browsing listings, your cart, and ordering via WhatsApp.",
 };
 
-export default function FaqPage() {
+export default async function FaqPage() {
+  const settings = await getStoreSettings();
+
   return (
     <div className={styles.page}>
       <Navbar variant="subpage" />
@@ -22,7 +25,7 @@ export default function FaqPage() {
         <section className={styles.heroCard} aria-label="FAQ introduction">
           <span className={styles.eyebrow}>
             <span className={styles.accentDot} aria-hidden="true" />
-            How CoffeeMug Works
+            How {settings.storeName} Works
           </span>
 
           <h1 className={styles.title}>Frequently Asked Questions</h1>
@@ -38,19 +41,21 @@ export default function FaqPage() {
               <span>Browse listings</span>
             </Link>
 
-            <a
-              href="https://coffeex86.netlify.app/pages/contact"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.secondaryBtn}
-            >
-              <span>Contact Coffeex86</span>
-              <ExternalLinkIcon size={16} />
-            </a>
+            {settings.contactUrl ? (
+              <a
+                href={settings.contactUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.secondaryBtn}
+              >
+                <span>Contact us</span>
+                <ExternalLinkIcon size={16} />
+              </a>
+            ) : null}
           </div>
         </section>
 
-        <FaqAccordion items={FAQ_ITEMS} />
+        <FaqAccordion items={buildFaqItems(settings)} />
       </main>
 
       <Footer />

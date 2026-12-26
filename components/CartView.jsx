@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/lib/cart";
 import { formatMoney } from "@/lib/money";
-import { buildWhatsAppOrderUrl } from "@/lib/whatsapp";
+import { isUnlimitedStock } from "@/lib/constants";
+import { useOrder } from "@/lib/use-order";
 import {
   AlertCircleIcon,
   ArrowLeftIcon,
@@ -13,7 +14,9 @@ import {
   PlusIcon,
   TrashIcon,
 } from "./Icons";
+import OrderNotice from "./OrderNotice";
 import ProductImage from "./ProductImage";
+import { useSettings } from "./SettingsProvider";
 import styles from "./CartView.module.css";
 
 export default function CartView() {
@@ -27,6 +30,10 @@ export default function CartView() {
     clear,
   } = useCart();
 
+  const { storeName } = useSettings();
+  const { isOrdering, orderError, placedOrder, placeOrder } = useOrder();
+
+  const [verifyCount, setVerifyCount] = useState(0);
   const [reconcileMap, setReconcileMap] = useState({});
   const [reconcileError, setReconcileError] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
@@ -82,9 +89,9 @@ export default function CartView() {
       cancelled = true;
       controller.abort();
     };
-    // Re-verify on mount and whenever the set of slugs in the cart changes
+    // Re-verify on mount, when the set of slugs changes, and after a failed order
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isReady, slugSignature]);
+  }, [isReady, slugSignature, verifyCount]);
 
   const activeReconcileMap = useMemo(
     () => (items.length === 0 ? {} : reconcileMap),
@@ -120,8 +127,14 @@ export default function CartView() {
     0
   );
 
-  const currency = activeItems[0]?.currency || items[0]?.currency || "NGN";
-  const whatsappUrl = buildWhatsAppOrderUrl(activeItems);
+  async function handleOrder() {
+    const saved = await placeOrder(activeItems);
+    if (saved) {
+      removeMany(activeItems.map((item) => item.slug));
+    } else {
+      setVerifyCount((prev) => prev + 1);
+    }
+  }
 
   return (
     <div className={styles.layout}>
@@ -129,8 +142,8 @@ export default function CartView() {
         <div className={styles.headerCopy}>
           <h1 className={styles.title}>Your Cart</h1>
           <p className={styles.subtitle}>
-            Saved locally on your device. Send your list straight to WhatsApp
-            when ready.
+            Saved locally on your device. Order now saves your order and opens
+            WhatsApp to confirm it.
           </p>
         </div>
 
@@ -147,6 +160,8 @@ export default function CartView() {
           </span>
         </span>
       </section>
+
+      <OrderNotice order={placedOrder} />
 
       {isReady && unavailableItems.length > 0 ? (
         <section
@@ -211,14 +226,13 @@ export default function CartView() {
           <div className={styles.emptyWell}>
             <h2 className={styles.emptyTitle}>Your cart is empty</h2>
             <p className={styles.emptyText}>
-              Add items or services from the CoffeeMug storefront and they will
-              appear here.
+              Add items or services from the storefront and they will appear here.
             </p>
           </div>
 
           <Link href="/" className={styles.primaryBtn}>
             <ArrowLeftIcon size={18} />
-            <span>Browse CoffeeMug</span>
+            <span>Browse {storeName}</span>
           </Link>
         </section>
       ) : (
@@ -230,7 +244,7 @@ export default function CartView() {
               const isUnavailable = live?.status === "unavailable";
               const isRemovedOrSold = isDeleted || isUnavailable;
               const maxStock =
-                Number(item.stock) >= 200000
+                isUnlimitedStock(item.stock)
                   ? Infinity
                   : Math.max(1, Number(item.stock) || 1);
 
@@ -276,7 +290,7 @@ export default function CartView() {
                         </span>
                       ) : (
                         <span className={styles.itemUnit}>
-                          {formatMoney(item.priceMinor, item.currency)} each
+                          {formatMoney(item.priceMinor)} each
                           {live?.clamped ? " · Adjusted to available stock" : ""}
                         </span>
                       )}
@@ -313,8 +327,7 @@ export default function CartView() {
 
                         <span className={styles.lineTotal}>
                           {formatMoney(
-                            (item.priceMinor || 0) * (item.qty || 1),
-                            item.currency
+                            (item.priceMinor || 0) * (item.qty || 1)
                           )}
                         </span>
                       </>
@@ -354,25 +367,31 @@ export default function CartView() {
               </div>
               <div className={styles.summaryTotal}>
                 <span>Total</span>
-                <span>{formatMoney(activeTotalMinor, currency)}</span>
+                <span>{formatMoney(activeTotalMinor)}</span>
               </div>
             </div>
 
+            <OrderNotice error={orderError} />
+
             <div className={styles.summaryActions}>
               {activeItems.length > 0 ? (
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
                   className={styles.primaryBtn}
+                  onClick={handleOrder}
+                  disabled={isOrdering}
                 >
-                  <MessageCircleIcon size={18} />
-                  <span>Order now</span>
-                </a>
+                  {isOrdering ? (
+                    <span className={styles.spinner} aria-hidden="true" />
+                  ) : (
+                    <MessageCircleIcon size={18} />
+                  )}
+                  <span>{isOrdering ? "Saving order..." : "Order now"}</span>
+                </button>
               ) : (
                 <Link href="/" className={styles.primaryBtn}>
                   <ArrowLeftIcon size={18} />
-                  <span>Browse CoffeeMug</span>
+                  <span>Browse {storeName}</span>
                 </Link>
               )}
 
@@ -380,6 +399,7 @@ export default function CartView() {
                 type="button"
                 className={styles.secondaryBtn}
                 onClick={clear}
+                disabled={isOrdering}
               >
                 <TrashIcon size={16} />
                 <span>Clear cart</span>

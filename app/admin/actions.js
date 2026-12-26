@@ -4,13 +4,10 @@ import { updateTag } from "next/cache";
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { products } from "@/db/schema";
+import { MAX_PG_INT, UNLIMITED_STOCK } from "@/lib/constants";
 import { isValidImageUrl } from "@/lib/images";
 import { serializeAdminProduct } from "./queries";
 import { requireAdmin } from "@/lib/require-admin";
-
-const SERVICE_UNLIMITED_STOCK = 200000;
-const MAX_PG_INT = 2147483647;
-const ALLOWED_CURRENCIES = new Set(["NGN", "USD", "GBP", "EUR"]);
 
 function formatActionError(error, fallback) {
   const causeMsg = error?.cause?.message;
@@ -101,7 +98,7 @@ export async function saveProductAction(payload) {
       payload?.stock === undefined || payload?.stock === null
         ? ""
         : String(payload.stock).trim();
-    let stock = SERVICE_UNLIMITED_STOCK;
+    let stock = UNLIMITED_STOCK;
     if (rawStock !== "") {
       const parsedStock = Number(rawStock);
       if (
@@ -142,9 +139,6 @@ export async function saveProductAction(payload) {
       };
     }
 
-    const currency = ALLOWED_CURRENCIES.has(payload?.currency)
-      ? payload.currency
-      : "NGN";
     const priceMinor = Math.round(parsedPrice * 100);
     const description =
       typeof payload?.description === "string" && payload.description.trim()
@@ -198,7 +192,6 @@ export async function saveProductAction(payload) {
           title,
           description,
           priceMinor,
-          currency,
           stock,
           isActive,
           images: cleanedImages,
@@ -219,7 +212,6 @@ export async function saveProductAction(payload) {
           title,
           description,
           priceMinor,
-          currency,
           stock,
           isActive,
           images: cleanedImages,

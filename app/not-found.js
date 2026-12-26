@@ -30,7 +30,7 @@ export default function NotFound() {
           <div className={styles.actions}>
             <Link href="/" className={styles.primaryBtn}>
               <ArrowLeftIcon size={18} />
-              <span>Back to CoffeeMug</span>
+              <span>Back to the store</span>
             </Link>
 
             <Link href="/faq" className={styles.secondaryBtn}>

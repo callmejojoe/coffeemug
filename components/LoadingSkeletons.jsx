@@ -37,7 +37,7 @@ export function CatalogSkeleton() {
 
 export function HomeSkeleton() {
   return (
-    <div className={styles.page} aria-busy="true" aria-label="Loading CoffeeMug">
+    <div className={styles.page} aria-busy="true" aria-label="Loading store">
       <div className={styles.shell}>
         <NavSkeleton />
 

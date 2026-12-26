@@ -1,15 +1,34 @@
+"use client";
+
 import Link from "next/link";
+import { useSettings } from "./SettingsProvider";
 import styles from "./Footer.module.css";
 
 export default function Footer() {
+  const {
+    storeName,
+    tagline,
+    location,
+    hours,
+    deliveryInfo,
+    websiteUrl,
+    contactUrl,
+  } = useSettings();
+
+  const details = [
+    { label: "Location", value: location },
+    { label: "Hours", value: hours },
+    { label: "Delivery", value: deliveryInfo },
+  ].filter((detail) => detail.value);
+
   return (
     <footer className={styles.footer}>
       <div className={styles.groove} aria-hidden="true" />
       <div className={styles.card}>
         <div className={styles.brandBlock}>
-          <span className={styles.brandTitle}>CoffeeMug</span>
+          <span className={styles.brandTitle}>{storeName}</span>
           <span className={styles.brandNote}>
-            Personal storefront by Coffeex86 · Direct WhatsApp handoff
+            {tagline ? `${tagline} · ` : ""}Order directly on WhatsApp
           </span>
         </div>
 
@@ -23,23 +42,38 @@ export default function Footer() {
           <Link href="/faq" className={styles.link}>
             FAQ
           </Link>
-          <a
-            href="https://coffeex86.netlify.app"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.link}
-          >
-            Personal Site
-          </a>
-          <a
-            href="https://coffeex86.netlify.app/pages/contact"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.link}
-          >
-            Connect
-          </a>
+          {websiteUrl ? (
+            <a
+              href={websiteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.link}
+            >
+              Website
+            </a>
+          ) : null}
+          {contactUrl ? (
+            <a
+              href={contactUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.link}
+            >
+              Connect
+            </a>
+          ) : null}
         </div>
+
+        {details.length > 0 ? (
+          <dl className={styles.details}>
+            {details.map((detail) => (
+              <div key={detail.label} className={styles.detail}>
+                <dt className={styles.detailLabel}>{detail.label}</dt>
+                <dd className={styles.detailValue}>{detail.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
       </div>
     </footer>
   );

@@ -3,12 +3,16 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircleIcon, MugIcon } from "@/components/Icons";
+import { AlertCircleIcon } from "@/components/Icons";
+import BrandName from "@/components/BrandName";
+import { useSettings } from "@/components/SettingsProvider";
+import StoreLogo from "@/components/StoreLogo";
 import { authClient } from "@/lib/auth-client";
 import styles from "./page.module.css";
 
 export default function LoginForm() {
   const router = useRouter();
+  const { storeName } = useSettings();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
@@ -50,7 +54,7 @@ export default function LoginForm() {
   return (
     <section className={styles.card} aria-labelledby="login-title">
       <div className={styles.avatar} aria-hidden="true">
-        <MugIcon size={28} />
+        <StoreLogo iconSize={28} />
       </div>
 
       <div className={styles.headerCopy}>
@@ -59,10 +63,10 @@ export default function LoginForm() {
           <span>Admin Studio</span>
         </span>
         <h1 id="login-title" className={styles.title}>
-          <span className={styles.titleOutline}>Coffee</span>Mug Sign In
+          <BrandName name={storeName} /> Sign In
         </h1>
         <p className={styles.subtitle}>
-          Log in to add, edit, or mark storefront listings as sold.
+          Log in to manage listings, orders, and store settings.
         </p>
       </div>
 

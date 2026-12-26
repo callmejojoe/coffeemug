@@ -75,11 +75,6 @@
   color: var(--text-primary);
 }
 
-.titleOutline {
-  -webkit-text-stroke: 1.5px var(--text-primary);
-  color: transparent;
-}
-
 .subtitle {
   font-size: 14px;
   line-height: 1.55;

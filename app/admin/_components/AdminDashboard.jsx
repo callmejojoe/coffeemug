@@ -11,6 +11,7 @@ import {
   PlusIcon,
 } from "@/components/Icons";
 import ProductImage from "@/components/ProductImage";
+import { isUnlimitedStock } from "@/lib/constants";
 import { formatMoney } from "@/lib/money";
 import { toggleProductSoldAction } from "../actions";
 import AdminNavbar from "./AdminNavbar";
@@ -109,7 +110,7 @@ export default function AdminDashboard({ initialProducts = [] }) {
       message:
         mode === "edit"
           ? `Saved changes to "${savedProduct.title}".`
-          : `Added "${savedProduct.title}" to CoffeeMug.`,
+          : `Added "${savedProduct.title}" to the store.`,
     });
   }
 
@@ -156,7 +157,11 @@ export default function AdminDashboard({ initialProducts = [] }) {
 
   return (
     <div className={styles.page}>
-      <AdminNavbar onAdd={openAddEditor} onLogoutError={setActionError} />
+      <AdminNavbar
+        active="listings"
+        onAdd={openAddEditor}
+        onLogoutError={setActionError}
+      />
 
       <main className={styles.main}>
         <section className={styles.overviewCard} aria-label="Inventory overview">
@@ -164,12 +169,12 @@ export default function AdminDashboard({ initialProducts = [] }) {
             <div className={styles.overviewCopy}>
               <span className={styles.eyebrow}>
                 <span className={styles.accentDot} aria-hidden="true" />
-                <span>Local Admin Studio</span>
+                <span>Admin Studio</span>
               </span>
               <h1 className={styles.title}>Listings Manager</h1>
               <p className={styles.subtitle}>
-                Add, edit, preview, or mark listings sold. Saves update Neon and
-                refresh the local cache immediately.
+                Add, edit, preview, or mark listings sold. Changes
+                show on the storefront as soon as you save.
               </p>
             </div>
 
@@ -249,7 +254,7 @@ export default function AdminDashboard({ initialProducts = [] }) {
               </h2>
               <p className={styles.emptyText}>
                 {products.length === 0
-                  ? "Create your first CoffeeMug product or service listing to get started."
+                  ? "Create your first product or service listing to get started."
                   : "Try clearing your search query or switching the status filter."}
               </p>
             </div>
@@ -282,7 +287,7 @@ export default function AdminDashboard({ initialProducts = [] }) {
               const cover = product.images?.[0];
               const imageCount = product.images?.length || 0;
               const stockNum = Number(product.stock);
-              const isService = stockNum >= 200000;
+              const isService = isUnlimitedStock(stockNum);
               const isSold = !product.isActive || stockNum <= 0;
               const isToggling = Boolean(togglingIds[product.id]);
 
@@ -344,7 +349,7 @@ export default function AdminDashboard({ initialProducts = [] }) {
 
                       <div className={styles.metaRow}>
                         <span className={styles.price}>
-                          {formatMoney(product.priceMinor, product.currency)}
+                          {formatMoney(product.priceMinor)}
                         </span>
                         <span className={styles.metaDivider} aria-hidden="true">
                           ·

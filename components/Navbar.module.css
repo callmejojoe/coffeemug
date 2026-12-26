@@ -57,11 +57,6 @@
   color: var(--text-primary);
 }
 
-.brandOutline {
-  -webkit-text-stroke: 1.25px var(--text-primary);
-  color: transparent;
-}
-
 .brandSub {
   font-size: 12px;
   font-weight: 400;

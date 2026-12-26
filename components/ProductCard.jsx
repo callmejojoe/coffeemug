@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { addToCart } from "@/lib/cart";
+import { isUnlimitedStock } from "@/lib/constants";
 import { normalizeProductImages } from "@/lib/images";
 import { formatMoney } from "@/lib/money";
-import { CheckIcon, EyeIcon, PlusIcon } from "./Icons";
+import { AlertCircleIcon, CheckIcon, EyeIcon, PlusIcon } from "./Icons";
 import ProductImage from "./ProductImage";
 import styles from "./ProductCard.module.css";
 
@@ -15,10 +16,10 @@ export default function ProductCard({
   preload = false,
   preview = false,
 }) {
-  const [cartState, setCartState] = useState("idle"); // 'idle' | 'adding' | 'added'
+  const [cartState, setCartState] = useState("idle"); // 'idle' | 'adding' | 'added' | 'full'
   const images = normalizeProductImages(product.images, product.title);
   const primaryImage = images[0];
-  const showStock = Number(product.stock) < 200000;
+  const showStock = !isUnlimitedStock(product.stock);
 
   function handleAddToCart(event) {
     event.preventDefault();
@@ -26,12 +27,10 @@ export default function ProductCard({
     if (cartState === "adding") return;
 
     setCartState("adding");
-    if (!preview) {
-      addToCart({ ...product, images }, 1);
-    }
+    const added = preview || addToCart({ ...product, images }, 1);
 
     window.setTimeout(() => {
-      setCartState("added");
+      setCartState(added ? "added" : "full");
       window.setTimeout(() => {
         setCartState("idle");
       }, 1400);
@@ -50,13 +49,17 @@ export default function ProductCard({
       ? `Adding ${product.title} to cart`
       : cartState === "added"
         ? `Added ${product.title} to cart`
-        : `Add to cart: ${product.title}`;
+        : cartState === "full"
+          ? "Your cart is full"
+          : `Add to cart: ${product.title}`;
   const cartButtonTitle =
     cartState === "adding"
       ? "Adding..."
       : cartState === "added"
         ? "Added to cart"
-        : "Add to cart";
+        : cartState === "full"
+          ? "Your cart is full"
+          : "Add to cart";
 
   return (
     <div className={styles.cardContainer}>
@@ -90,7 +93,7 @@ export default function ProductCard({
 
           <div className={styles.metaRow}>
             <span className={styles.price}>
-              {formatMoney(product.priceMinor, product.currency)}
+              {formatMoney(product.priceMinor)}
             </span>
             {showStock ? (
               <span className={styles.stock}>
@@ -142,6 +145,11 @@ export default function ProductCard({
               <>
                 <CheckIcon size={16} />
                 <span className={styles.actionLabel}>Added</span>
+              </>
+            ) : cartState === "full" ? (
+              <>
+                <AlertCircleIcon size={16} />
+                <span className={styles.actionLabel}>Cart full</span>
               </>
             ) : (
               <>
