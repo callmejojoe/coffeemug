@@ -62,7 +62,7 @@ You need Node.js 22 or newer and a Postgres database, such as a free
 | `TRUSTED_IP_HEADER` | On a live site | The header your host puts the visitor's IP address in, used to limit orders and sign-in tries. See [Visitor IP addresses](#visitor-ip-addresses). |
 | `NEXT_PUBLIC_CF_BEACON_TOKEN` | No | Turns on [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/) for general traffic. Copy the `token` from the snippet Cloudflare gives you. |
 | `CLOUDINARY_URL` | For uploads | Copy it from your [Cloudinary](https://cloudinary.com) dashboard. It looks like `cloudinary://<api key>:<api secret>@<cloud name>`. Keep it private. |
-| `DISCORD_WEBHOOK_URL` | No | Posts a message to a Discord channel for every new order. Make one under the channel's **Integrations** settings. Keep it private. |
+| `DISCORD_WEBHOOK_URL` | No | Posts a message to a Discord channel for every new order, and when a listing runs low. Make one under the channel's **Integrations** settings. Keep it private. |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` | No | Turns on a [Cloudflare Turnstile](https://www.cloudflare.com/products/turnstile/) check that keeps bots from sending orders. Set both or neither. |
 
 Without `CLOUDINARY_URL`, images can still be added by URL.
@@ -78,6 +78,17 @@ what another one still uses.
 - **Sold**: out of the catalog, but its page stays up so shared links work.
 
 Changing a listing's URL slug keeps the old links working.
+
+## Stock
+
+Marking an order **Paid** or **Delivered** takes its items out of stock. Moving
+it back to **Pending**, cancelling it, or deleting it puts them back, and
+changing quantities on a paid order adjusts the difference. An order can't be
+marked paid if there isn't enough stock. Listings with unlimited stock are left
+alone.
+
+Orders that were already paid before this was added don't change stock, because
+theirs was updated by hand.
 
 ## Forgotten password
 

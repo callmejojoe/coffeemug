@@ -169,6 +169,8 @@ export async function saveProductAction(payload) {
       images: cleanedImages,
       tags,
     };
+    // Orders change the stock too, so an untouched number may be out of date.
+    if (isEdit && payload.keepStock) delete values.stock;
 
     const requestedSlug =
       typeof payload?.slug === "string" && payload.slug.trim()

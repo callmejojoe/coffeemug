@@ -104,8 +104,9 @@ export default function OrdersManager({
             <h1 className={shared.title}>Orders</h1>
             <p className={shared.subtitle}>
               Saved when a customer taps Order now. Match the code here with the
-              one in their WhatsApp message. Stock doesn&apos;t change
-              automatically, so update the listing once an order is paid.
+              one in their WhatsApp message. Marking an order paid or delivered
+              takes its items out of stock. Moving it back, cancelling it, or
+              deleting it puts them back.
             </p>
           </div>
 

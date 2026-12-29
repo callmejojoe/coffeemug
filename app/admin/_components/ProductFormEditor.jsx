@@ -364,6 +364,7 @@ export default function ProductFormEditor({
         slug: slug.trim(),
         price: price.trim(),
         stock: stock.trim(),
+        keepStock: stock.trim() === initialSnapshot.stock,
         status,
         description: description.trim(),
         images: currentCleanedImages,

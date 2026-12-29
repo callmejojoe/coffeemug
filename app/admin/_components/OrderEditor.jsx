@@ -175,6 +175,12 @@ export default function OrderEditor({ order, onSaved, onDeleted, onClose }) {
           </div>
         ) : null}
 
+        {isConfirmingDelete && order.stockDeducted ? (
+          <span className={form.helperText} role="status">
+            Deleting this order puts its items back in stock.
+          </span>
+        ) : null}
+
         <div className={styles.editorActions}>
           <button
             type="button"

@@ -52,10 +52,14 @@ export const orders = pgTable(
     deliveryNote: text("delivery_note"),
     adminNote: text("admin_note").notNull().default(""), // never shown to shoppers
     channel: text("channel").notNull(), // 'whatsapp' | 'form'
-    // [{ productId, slug, title, priceMinor, qty }], as they were when ordered
+    // [{ productId, slug, title, priceMinor, qty }], as they were when ordered.
+    // `deducted` is added to each one by lib/stock.js.
     itemsSnapshot: jsonb("items_snapshot").notNull(),
     totalMinor: integer("total_minor").notNull(),
     status: text("status").notNull().default("pending"), // see ORDER_STATUSES
+    // Whether its items are out of the listings' stock, so none of it is taken
+    // or put back twice.
+    stockDeducted: boolean("stock_deducted").notNull().default(false),
     // Hash of who ordered what, for spotting an accidental repeat.
     fingerprint: text("fingerprint"),
     createdAt: timestamp("created_at", { withTimezone: true })
