@@ -71,6 +71,13 @@
       "when": 1798564484811,
       "tag": "0009_variants",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798565771699,
+      "tag": "0010_receipt_token",
+      "breakpoints": true
     }
   ]
 }

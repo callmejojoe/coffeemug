@@ -1,27 +1,35 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BackToTop from "@/components/BackToTop";
 import Footer from "@/components/Footer";
-import { AlertCircleIcon, EditIcon } from "@/components/Icons";
-import { ORDER_STATUSES } from "@/lib/constants";
+import {
+  AlertCircleIcon,
+  EditIcon,
+  PlusIcon,
+  ShareIcon,
+} from "@/components/Icons";
+import {
+  ORDER_CHANNELS,
+  ORDER_STATUSES,
+  ORDER_STATUS_LABELS,
+  PAID_ORDER_STATUSES,
+} from "@/lib/constants";
 import { formatMoney } from "@/lib/money";
+import { receiptPath } from "@/lib/receipt";
+import { shareLink } from "@/lib/share";
 import { LOCALE, TIME_ZONE } from "@/lib/store-config.mjs";
+import { showToast } from "@/lib/toast";
 import { itemName } from "@/lib/variants";
 import { updateOrderStatusAction } from "../orders/actions";
 import AdminNavbar from "./AdminNavbar";
+import NewOrderDialog from "./NewOrderDialog";
 import OrderEditor from "./OrderEditor";
 import shared from "./AdminDashboard.module.css";
 import styles from "./OrdersManager.module.css";
-
-const STATUS_LABELS = {
-  pending: "Pending",
-  paid: "Paid",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-};
 
 const dateFormat = new Intl.DateTimeFormat(LOCALE, {
   dateStyle: "medium",
@@ -40,6 +48,7 @@ function ordersUrl(filters, path = "/admin/orders") {
 
 export default function OrdersManager({
   initialOrders,
+  listings,
   q,
   status: filter,
   counts,
@@ -51,6 +60,7 @@ export default function OrdersManager({
   const [prevInitialOrders, setPrevInitialOrders] = useState(initialOrders);
   const [orders, setOrders] = useState(initialOrders);
   const [editing, setEditing] = useState(null);
+  const [isAdding, setIsAdding] = useState(false);
   const [savingIds, setSavingIds] = useState({});
   const [actionError, setActionError] = useState("");
 
@@ -61,11 +71,16 @@ export default function OrdersManager({
 
   const tabs = ["all", ...ORDER_STATUSES].map((status) => ({
     status,
-    label: `${STATUS_LABELS[status] || "All"} (${counts[status] || 0})`,
+    label: `${ORDER_STATUS_LABELS[status] || "All"} (${counts[status] || 0})`,
   }));
 
   function refresh() {
     startRefresh(() => router.refresh());
+  }
+
+  function shareReceipt({ orderCode, receiptToken }) {
+    const path = receiptPath(receiptToken);
+    shareLink(path, `Receipt for ${orderCode}`, { label: "Open", href: path });
   }
 
   function setStatus(id, status) {
@@ -108,7 +123,8 @@ export default function OrdersManager({
               Saved when a customer taps Order now. Match the code here with the
               one in their WhatsApp message. Marking an order paid or delivered
               takes its items out of stock. Moving it back, cancelling it, or
-              deleting it puts them back.
+              deleting it puts them back. For a sale in person or in a DM, add
+              the order yourself.
             </p>
           </div>
 
@@ -135,6 +151,14 @@ export default function OrdersManager({
               />
             </form>
 
+            <button
+              type="button"
+              className={shared.secondaryBtn}
+              onClick={() => setIsAdding(true)}
+            >
+              <PlusIcon size={18} />
+              <span>New order</span>
+            </button>
             <button
               type="button"
               className={shared.secondaryBtn}
@@ -188,7 +212,7 @@ export default function OrdersManager({
               <p className={shared.emptyText}>
                 {counts.all > 0 || q
                   ? "Try another status, or a different search."
-                  : "Orders appear here as soon as a customer places one."}
+                  : "Orders appear here as soon as a customer places one, or you add one."}
               </p>
             </div>
             {q || filter !== "all" ? (
@@ -204,9 +228,12 @@ export default function OrdersManager({
                 <div className={styles.orderHeader}>
                   <div className={styles.orderCopy}>
                     <h2 className={styles.orderCode}>{order.orderCode}</h2>
-                    <time dateTime={order.createdAt} className={styles.date}>
-                      {dateFormat.format(new Date(order.createdAt))}
-                    </time>
+                    <span className={styles.date}>
+                      <time dateTime={order.createdAt}>
+                        {dateFormat.format(new Date(order.createdAt))}
+                      </time>
+                      {` · ${ORDER_CHANNELS[order.channel] || order.channel}`}
+                    </span>
                   </div>
 
                   <label className={styles.statusField}>
@@ -227,7 +254,7 @@ export default function OrdersManager({
                     >
                       {ORDER_STATUSES.map((status) => (
                         <option key={status} value={status}>
-                          {STATUS_LABELS[status]}
+                          {ORDER_STATUS_LABELS[status]}
                         </option>
                       ))}
                     </select>
@@ -281,14 +308,27 @@ export default function OrdersManager({
                   </p>
                 ) : null}
 
-                <button
-                  type="button"
-                  className={`${shared.editBtn} ${styles.editOrderBtn}`}
-                  onClick={() => setEditing(order)}
-                >
-                  <EditIcon size={16} />
-                  <span>Edit or add note</span>
-                </button>
+                <div className={styles.orderActions}>
+                  <button
+                    type="button"
+                    className={shared.editBtn}
+                    onClick={() => setEditing(order)}
+                  >
+                    <EditIcon size={16} />
+                    <span>Edit or add note</span>
+                  </button>
+                  {PAID_ORDER_STATUSES.includes(order.status) ? (
+                    <button
+                      type="button"
+                      className={shared.editBtn}
+                      onClick={() => shareReceipt(order)}
+                      disabled={savingIds[order.id]}
+                    >
+                      <ShareIcon size={16} />
+                      <span>Share receipt</span>
+                    </button>
+                  ) : null}
+                </div>
               </article>
             ))}
           </section>
@@ -322,6 +362,24 @@ export default function OrdersManager({
       <Footer />
 
       <BackToTop />
+
+      {isAdding ? (
+        <NewOrderDialog
+          listings={listings}
+          onCreated={(orderCode) => {
+            // Closed first, or the message would open inside it.
+            flushSync(() => setIsAdding(false));
+            refresh();
+            // The list may be filtered in a way that leaves the order out.
+            showToast(`Order ${orderCode} saved.`, {
+              label: "View",
+              href: `/admin/orders?q=${orderCode}`,
+            });
+          }}
+          onFailed={refresh}
+          onClose={() => setIsAdding(false)}
+        />
+      ) : null}
 
       {editing ? (
         <OrderEditor

@@ -125,6 +125,23 @@ alone.
 Orders that were already paid before this was added don't change stock, because
 theirs was updated by hand.
 
+## Orders by hand
+
+**New order** on the Orders page records a sale made in person or in a DM. Pick
+the listings, and change a price if you agreed on another one. The name and
+phone number can be left out. These orders count in revenue and in the number of
+orders, but not in "Views to orders", which is only about the site.
+
+## Receipts
+
+Paid and delivered orders have a **Share receipt** button. It gives you a link to
+a page with the store's name, the order code, the date, the customer's name, what
+they paid for, and the total. The phone number and the notes are left out.
+
+Anyone with the link can open it, without signing in. The link can't be guessed,
+and search engines are told not to list the page. It stops working when the
+order is moved back to pending, cancelled, or deleted.
+
 ## Forgotten password
 
 Change the password under **Settings** while signed in. If it's lost, this sets

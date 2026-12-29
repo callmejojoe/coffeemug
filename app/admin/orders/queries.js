@@ -1,6 +1,6 @@
-import { and, count, desc, eq, ilike, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, or } from "drizzle-orm";
 import { db } from "@/db";
-import { orders } from "@/db/schema";
+import { orders, products } from "@/db/schema";
 import { ORDER_STATUSES } from "@/lib/constants";
 
 const PAGE_SIZE = 50;
@@ -39,6 +39,21 @@ export function getAllOrders(filters) {
     .from(orders)
     .where(matchesFilters(filters))
     .orderBy(...newestFirst);
+}
+
+// Every listing that can go on an order entered by hand, which is all of them.
+export function getOrderListings() {
+  return db
+    .select({
+      id: products.id,
+      title: products.title,
+      status: products.status,
+      priceMinor: products.priceMinor,
+      stock: products.stock,
+      variants: products.variants,
+    })
+    .from(products)
+    .orderBy(asc(products.title), asc(products.id));
 }
 
 export async function getOrdersPage(filters, requestedPage) {

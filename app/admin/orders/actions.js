@@ -2,11 +2,17 @@
 
 import { updateTag } from "next/cache";
 import { after } from "next/server";
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { orders, products } from "@/db/schema";
-import { MAX_PG_INT, ORDER_STATUSES } from "@/lib/constants";
-import { orderTotalMinor } from "@/lib/order-items";
+import {
+  MANUAL_CHANNELS,
+  MAX_PG_INT,
+  ORDER_STATUSES,
+  PAID_ORDER_STATUSES,
+} from "@/lib/constants";
+import { insertOrder } from "@/lib/insert-order";
+import { buildManualOrder, orderTotalMinor } from "@/lib/order-items";
 import { requireAdmin } from "@/lib/require-admin";
 import {
   markDeducted,
@@ -19,14 +25,25 @@ import { sendLowStockAlert } from "@/lib/stock-alert";
 
 const NOT_FOUND = { ok: false, error: "Order not found." };
 
+const readText = (input, key) =>
+  String(input?.[key] ?? "").trim().slice(0, 2000);
+
+const readDetails = (input) => ({
+  customerName: readText(input, "customerName") || null,
+  customerPhone: readText(input, "customerPhone") || null,
+  deliveryNote: readText(input, "deliveryNote") || null,
+  adminNote: readText(input, "adminNote"),
+});
+
 // The order's listings as a Map by id, locked until the transaction ends.
 // Always locked in the same order, so two orders can't deadlock each other.
 async function lockListings(tx, items) {
-  const ids = items.map((item) => item.productId).filter(Number.isInteger);
+  const ids = items.map((item) => item?.productId).filter(Number.isInteger);
   if (ids.length === 0) return new Map();
   const rows = await tx
     .select({
       id: products.id,
+      slug: products.slug,
       title: products.title,
       priceMinor: products.priceMinor,
       stock: products.stock,
@@ -37,6 +54,27 @@ async function lockListings(tx, items) {
     .orderBy(asc(products.id))
     .for("update");
   return new Map(rows.map((row) => [row.id, row]));
+}
+
+// Puts the held items back in stock and takes out the wanted ones. Does nothing
+// if there isn't enough. Returns { changes, error }.
+async function moveStock(tx, held, wanted, listings) {
+  const result = stockChanges(held, wanted, listings);
+  for (const productId of new Set(result.changes.map(({ id }) => id))) {
+    const own = result.changes.filter(({ id }) => id === productId);
+    await tx
+      .update(products)
+      .set(stockColumns(listings.get(productId), own))
+      .where(eq(products.id, productId));
+  }
+  return result;
+}
+
+function announceStock(changes) {
+  if (changes.length === 0) return;
+  updateTag("products");
+  const low = newlyLow(changes);
+  if (low.length > 0) after(() => sendLowStockAlert(low));
 }
 
 // Changes or deletes an order and moves its stock to match, all or nothing.
@@ -63,7 +101,8 @@ async function changeOrder(id, action, decide) {
         let items = values?.itemsSnapshot ?? order.itemsSnapshot;
         if (!order.stockDeducted) items = markDeducted(items, listings);
 
-        const stock = stockChanges(
+        const stock = await moveStock(
+          tx,
           order.stockDeducted ? order.itemsSnapshot : [],
           deduct ? items : [],
           listings
@@ -71,13 +110,6 @@ async function changeOrder(id, action, decide) {
         if (stock.error) return { ok: false, error: stock.error };
 
         changes = stock.changes;
-        for (const productId of new Set(changes.map((change) => change.id))) {
-          const own = changes.filter((change) => change.id === productId);
-          await tx
-            .update(products)
-            .set(stockColumns(listings.get(productId), own))
-            .where(eq(products.id, productId));
-        }
         if (values) {
           values.itemsSnapshot = items;
           values.stockDeducted = deduct;
@@ -89,15 +121,80 @@ async function changeOrder(id, action, decide) {
       return { ok: true, order: values, changes };
     });
 
-    if (changes.length > 0) {
-      updateTag("products");
-      const low = newlyLow(changes);
-      if (low.length > 0) after(() => sendLowStockAlert(low));
-    }
+    announceStock(changes);
     return result;
   } catch (error) {
     console.error(`Could not ${action} the order`, error);
     return { ok: false, error: `Could not ${action} the order. Try again.` };
+  }
+}
+
+// Saves an order the admin took in person or in a chat. input: { formId,
+// channel, status, customerName, customerPhone, deliveryNote, adminNote, items }.
+// items is [{ productId, variantId, qty, priceMinor }].
+export async function createOrderAction(input) {
+  await requireAdmin();
+
+  const { channel, status } = input ?? {};
+  const formId = readText(input, "formId");
+  if (
+    !formId ||
+    !MANUAL_CHANNELS.includes(channel) ||
+    !ORDER_STATUSES.includes(status) ||
+    status === "cancelled"
+  ) {
+    return { ok: false, error: "Invalid order." };
+  }
+  const fingerprint = `manual:${formId}`;
+
+  try {
+    const { changes = [], ...result } = await db.transaction(async (tx) => {
+      // If the connection dropped after the order was saved, trying again must
+      // not save it twice.
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${fingerprint}, 0))`
+      );
+      const [saved] = await tx
+        .select({ orderCode: orders.orderCode })
+        .from(orders)
+        .where(eq(orders.fingerprint, fingerprint))
+        .limit(1);
+      if (saved) return { ok: true, ...saved };
+
+      const requested = Array.isArray(input.items) ? input.items : [];
+      const listings = await lockListings(tx, requested);
+      const order = buildManualOrder(requested, listings);
+      if (order.error) return { ok: false, error: order.error };
+
+      const stockDeducted = PAID_ORDER_STATUSES.includes(status);
+      const items = stockDeducted
+        ? markDeducted(order.items, listings)
+        : order.items;
+      const stock = await moveStock(
+        tx,
+        [],
+        stockDeducted ? items : [],
+        listings
+      );
+      if (stock.error) return { ok: false, error: stock.error };
+
+      const orderCode = await insertOrder(tx, {
+        ...readDetails(input),
+        channel,
+        status,
+        itemsSnapshot: items,
+        totalMinor: order.totalMinor,
+        stockDeducted,
+        fingerprint,
+      });
+      return { ok: true, orderCode, changes: stock.changes };
+    });
+
+    announceStock(changes);
+    return result;
+  } catch (error) {
+    console.error("Could not create the order", error);
+    return { ok: false, error: "Could not create the order. Try again." };
   }
 }
 
@@ -117,8 +214,6 @@ export async function updateOrderStatusAction(id, status) {
 // items is [{ qty, priceMinor }] in the order they were saved; 0 removes one.
 export async function saveOrderAction(id, changes) {
   await requireAdmin();
-
-  const text = (key) => String(changes?.[key] ?? "").trim().slice(0, 2000);
 
   return changeOrder(id, "save", (order) => {
     const edits = changes?.items;
@@ -152,17 +247,14 @@ export async function saveOrderAction(id, changes) {
     const totalMinor = orderTotalMinor(itemsSnapshot);
     if (totalMinor > MAX_PG_INT) return { error: "That total is too large." };
 
-    const customerName = text("customerName") || null;
-    const customerPhone = text("customerPhone") || null;
+    const details = readDetails(changes);
+    const hasCustomer = details.customerName || details.customerPhone;
 
     return {
       values: {
-        customerName,
-        customerPhone,
+        ...details,
         // It is made from the customer's details, so it goes when they do.
-        ...(customerName || customerPhone ? {} : { fingerprint: null }),
-        deliveryNote: text("deliveryNote") || null,
-        adminNote: text("adminNote"),
+        ...(hasCustomer ? {} : { fingerprint: null }),
         itemsSnapshot,
         totalMinor,
       },

@@ -8,30 +8,22 @@ import {
   CloseIcon,
   TrashIcon,
 } from "@/components/Icons";
-import { CURRENCY_SYMBOL, formatMoney } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { orderTotalMinor } from "@/lib/order-items";
 import { itemName } from "@/lib/variants";
 import { deleteOrderAction, saveOrderAction } from "../orders/actions";
+import {
+  CustomerFields,
+  QtyPriceFields,
+  readCustomerFields,
+  readQtyPrice,
+} from "./OrderFields";
 import dialogStyles from "@/components/OrderDialog.module.css";
 import form from "./ProductFormEditor.module.css";
 import styles from "./OrdersManager.module.css";
 
-const FIELDS = [
-  { key: "customerName", label: "Customer name" },
-  { key: "customerPhone", label: "Phone number", type: "tel" },
-  { key: "deliveryNote", label: "Delivery note", multiline: true },
-  {
-    key: "adminNote",
-    label: "Private note",
-    hint: "Only you can see this.",
-    multiline: true,
-  },
-];
-
 export default function OrderEditor({ order, onSaved, onDeleted, onClose }) {
-  const [values, setValues] = useState(() =>
-    Object.fromEntries(FIELDS.map(({ key }) => [key, order[key] || ""]))
-  );
+  const [values, setValues] = useState(() => readCustomerFields(order));
   const [items, setItems] = useState(() =>
     order.itemsSnapshot.map((item) => ({
       ...item,
@@ -43,10 +35,7 @@ export default function OrderEditor({ order, onSaved, onDeleted, onClose }) {
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const editedItems = items.map(({ qty, price }) => ({
-    qty: qty.trim() === "" ? NaN : Number(qty),
-    priceMinor: price.trim() === "" ? NaN : Math.round(Number(price) * 100),
-  }));
+  const editedItems = items.map(readQtyPrice);
   const totalMinor = orderTotalMinor(editedItems);
 
   function changeItem(index, changes) {
@@ -106,59 +95,17 @@ export default function OrderEditor({ order, onSaved, onDeleted, onClose }) {
           );
         }}
       >
-        {FIELDS.map(({ key, label, hint, multiline, type }) => {
-          const Input = multiline ? "textarea" : "input";
-          return (
-            <div key={key} className={form.field}>
-              <label htmlFor={`edit-order-${key}`} className={form.label}>
-                {label}
-              </label>
-              <Input
-                id={`edit-order-${key}`}
-                type={type}
-                className={multiline ? form.textarea : form.input}
-                value={values[key]}
-                onChange={(event) =>
-                  setValues((prev) => ({ ...prev, [key]: event.target.value }))
-                }
-                disabled={isBusy}
-              />
-              {hint ? <span className={form.helperText}>{hint}</span> : null}
-            </div>
-          );
-        })}
+        <CustomerFields values={values} onChange={setValues} disabled={isBusy} />
 
         {items.map((item, index) => (
           <fieldset key={index} className={styles.editItem} disabled={isBusy}>
             <legend className={form.label}>{itemName(item)}</legend>
-            <label className={form.field}>
-              <span className={form.helperText}>Quantity (0 removes it)</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                inputMode="numeric"
-                className={form.input}
-                value={item.qty}
-                onChange={(event) =>
-                  changeItem(index, { qty: event.target.value })
-                }
-              />
-            </label>
-            <label className={form.field}>
-              <span className={form.helperText}>Price each ({CURRENCY_SYMBOL})</span>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                inputMode="decimal"
-                className={form.input}
-                value={item.price}
-                onChange={(event) =>
-                  changeItem(index, { price: event.target.value })
-                }
-              />
-            </label>
+            <QtyPriceFields
+              item={item}
+              onChange={(changes) => changeItem(index, changes)}
+              qtyLabel="Quantity (0 removes it)"
+              minQty="0"
+            />
           </fieldset>
         ))}
 

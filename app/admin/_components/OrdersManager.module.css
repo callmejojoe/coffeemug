@@ -33,8 +33,10 @@
   overflow-wrap: anywhere;
 }
 
-.editOrderBtn {
-  justify-self: start;
+.orderActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
 }
 
 .editor {
@@ -51,6 +53,40 @@
 .editItem legend {
   padding-bottom: var(--s-2);
   overflow-wrap: anywhere;
+}
+
+.newItem {
+  composes: imageRow from "./ProductFormEditor.module.css";
+  border: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A legend sits on its fieldset's edge unless it floats. */
+.newItem legend {
+  float: left;
+}
+
+.newItemRow {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+/* The browser's own arrow would touch the rounded edge. */
+.select {
+  appearance: none;
+  min-width: 0;
+  padding-right: var(--s-7);
+  background: var(--bg)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right var(--s-4) center / 16px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.addItemBtn {
+  align-self: flex-start;
 }
 
 .editorActions {

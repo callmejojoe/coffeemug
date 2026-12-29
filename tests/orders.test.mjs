@@ -4,6 +4,7 @@ import { parseCartItems } from "../lib/cart-input.js";
 import { MAX_CART_ITEMS, UNLIMITED_STOCK } from "../lib/constants.js";
 import { toCsv } from "../lib/csv.js";
 import {
+  buildManualOrder,
   buildOrder,
   orderTotalMinor,
   parseCustomer,
@@ -104,4 +105,70 @@ test("customer details", () => {
 test("a customer can't put a formula in the CSV", () => {
   const csv = toCsv([["=1+1", 'say "hi"', -5]]);
   assert.equal(csv, '\uFEFF"\'=1+1","say ""hi""","-5"');
+});
+
+const byId = (...products) => new Map(products.map((p) => [p.id, p]));
+
+test("an order by hand keeps the price the admin typed", () => {
+  const listings = byId(
+    product("mug", { status: "sold", stock: 0 }),
+    product("tee", {
+      id: 2,
+      variants: [{ id: "s", name: "Small", priceMinor: 700, stock: 1 }],
+    })
+  );
+  const { items, totalMinor } = buildManualOrder(
+    [
+      { productId: 1, qty: 2, priceMinor: 100000 },
+      { productId: 2, variantId: "s", qty: 1, priceMinor: 0 },
+    ],
+    listings
+  );
+  assert.equal(totalMinor, 200000);
+  assert.deepEqual(items[1], {
+    productId: 2,
+    slug: "tee",
+    title: "tee",
+    variantId: "s",
+    variantName: "Small",
+    priceMinor: 0,
+    qty: 1,
+  });
+});
+
+test("an order by hand still has to make sense", () => {
+  const listings = byId(
+    product("mug"),
+    product("tee", {
+      id: 2,
+      variants: [{ id: "s", name: "Small", priceMinor: 700, stock: 1 }],
+    })
+  );
+  const errorFor = (changes) =>
+    buildManualOrder(
+      [{ productId: 1, qty: 1, priceMinor: 100, ...changes }],
+      listings
+    ).error;
+
+  assert.equal(errorFor({}), undefined);
+  assert.match(errorFor({ productId: 0 }), /^Choose a listing/);
+  assert.match(errorFor({ productId: 9 }), /no longer exists/);
+  assert.match(errorFor({ productId: 2 }), /^Choose an option for tee/);
+  // The option was removed from the listing while the form was open.
+  assert.equal(errorFor({ variantId: "gone" }), undefined);
+  for (const qty of [0, -1, 1.5, NaN, "2", undefined]) {
+    assert.match(errorFor({ qty }), /quantity of mug/);
+  }
+  for (const priceMinor of [-1, NaN, 0.5, undefined]) {
+    assert.match(errorFor({ priceMinor }), /price of mug/);
+  }
+  assert.match(errorFor({ qty: 2147483647 }), /too large/);
+
+  assert.match(buildManualOrder([], listings).error, /at least one/);
+  assert.match(buildManualOrder(undefined, listings).error, /at least one/);
+  assert.match(buildManualOrder([null], listings).error, /^Choose a listing/);
+  assert.match(
+    buildManualOrder(Array(MAX_CART_ITEMS + 1).fill({}), listings).error,
+    /at most/
+  );
 });

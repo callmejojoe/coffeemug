@@ -1,0 +1,2 @@
+ALTER TABLE "orders" ADD COLUMN "receipt_token" uuid DEFAULT gen_random_uuid() NOT NULL;--> statement-breakpoint
+ALTER TABLE "orders" ADD CONSTRAINT "orders_receipt_token_unique" UNIQUE("receipt_token");

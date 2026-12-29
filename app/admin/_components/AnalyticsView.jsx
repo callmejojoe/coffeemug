@@ -41,7 +41,7 @@ export default function AnalyticsView({ analytics, ranges, activeRange }) {
     {
       label: "Views to orders",
       value: views > 0 ? percentFormat.format(trackedOrders / views) : "—",
-      note: `${plural(trackedOrders, "order")} from ${plural(views, "view")}`,
+      note: `${plural(trackedOrders, "site order")} from ${plural(views, "view")}`,
     },
     {
       label: "Product views",
@@ -125,7 +125,7 @@ export default function AnalyticsView({ analytics, ranges, activeRange }) {
             <div className={shared.emptyWell}>
               <h3 className={shared.emptyTitle}>No product activity yet</h3>
               <p className={shared.emptyText}>
-                Listings appear here once shoppers start viewing them.
+                Listings appear here once someone views or orders them.
               </p>
             </div>
           ) : (

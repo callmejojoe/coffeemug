@@ -1,7 +1,7 @@
-import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { orders, products, productStats } from "@/db/schema";
-import { PAID_ORDER_STATUSES } from "@/lib/constants";
+import { MANUAL_CHANNELS, PAID_ORDER_STATUSES } from "@/lib/constants";
 import { normalizeProductImages } from "@/lib/images";
 import { today } from "@/lib/product-stats";
 import { TIME_ZONE } from "@/lib/store-config.mjs";
@@ -28,7 +28,37 @@ export async function getAnalytics(days) {
     days ? sql`${day} > ${today} - ${days}::int` : undefined;
   const placedInRange = and(ne(orders.status, "cancelled"), inRange(orderDay));
 
-  const [[stats], [sales], productRows, soldRows, daily] = await Promise.all([
+  const viewed = db
+    .select({
+      id: sql`${productStats.productId}`.as("viewed_id"),
+      views: sql`sum(${productStats.views})`.as("view_total"),
+      cartAdds: sql`sum(${productStats.cartAdds})`.as("cart_add_total"),
+      whatsappTaps: sql`sum(${productStats.whatsappTaps})`.as("tap_total"),
+    })
+    .from(productStats)
+    .where(inRange(productStats.day))
+    .groupBy(productStats.productId)
+    .as("viewed");
+
+  const sold = db
+    .select({
+      // Orders saved before items had an ID are matched by slug instead.
+      id: sql`coalesce(
+        (item->>'productId')::bigint,
+        (select ${products.id} from ${products} where ${products.slug} = item->>'slug')
+      )`.as("sold_id"),
+      // An order can hold several options of one listing.
+      orders: sql`count(distinct ${orders.id})`.as("order_total"),
+      revenueMinor: sql`sum((item->>'priceMinor')::bigint * (item->>'qty')::bigint)
+        filter (where ${isPaid})`.as("revenue_total"),
+    })
+    .from(orders)
+    .crossJoin(sql`jsonb_array_elements(${orders.itemsSnapshot}) as item`)
+    .where(placedInRange)
+    .groupBy(sql`1`)
+    .as("sold");
+
+  const [[stats], [sales], productRows, daily] = await Promise.all([
     db.select(statTotals).from(productStats).where(inRange(productStats.day)),
 
     db
@@ -37,9 +67,10 @@ export async function getAnalytics(days) {
         revenueMinor: total(
           sql`sum(${orders.totalMinor}) filter (where ${isPaid})`
         ),
-        // Orders from before views were counted would inflate views-to-orders.
+        // Orders from before views were counted, and ones entered by hand, would
+        // inflate views-to-orders.
         trackedOrders: total(
-          sql`count(*) filter (where ${orderDay} >= (select min(${productStats.day}) from ${productStats}))`
+          sql`count(*) filter (where ${notInArray(orders.channel, MANUAL_CHANNELS)} and ${orderDay} >= (select min(${productStats.day}) from ${productStats}))`
         ),
       })
       .from(orders)
@@ -52,36 +83,23 @@ export async function getAnalytics(days) {
         title: products.title,
         images: products.images,
         status: products.status,
-        ...statTotals,
+        views: total(viewed.views),
+        cartAdds: total(viewed.cartAdds),
+        whatsappTaps: total(viewed.whatsappTaps),
+        orders: total(sold.orders),
+        revenueMinor: total(sold.revenueMinor),
       })
       .from(products)
-      .innerJoin(productStats, eq(productStats.productId, products.id))
-      .where(inRange(productStats.day))
-      .groupBy(products.id)
+      .leftJoin(viewed, eq(viewed.id, products.id))
+      .leftJoin(sold, eq(sold.id, products.id))
+      .where(or(isNotNull(viewed.id), isNotNull(sold.id)))
       .orderBy(
-        sql`sum(${productStats.views}) desc`,
-        sql`sum(${productStats.whatsappTaps}) desc`,
+        sql`${viewed.views} desc nulls last`,
+        sql`${viewed.whatsappTaps} desc nulls last`,
+        sql`${sold.orders} desc nulls last`,
         products.id
       )
       .limit(TOP_PRODUCT_LIMIT),
-
-    db
-      .select({
-        // Orders saved before items had an ID are matched by slug instead.
-        productId: sql`coalesce(
-          (item->>'productId')::bigint,
-          (select ${products.id} from ${products} where ${products.slug} = item->>'slug')
-        )`.mapWith(Number),
-        // An order can hold several options of one listing.
-        orders: total(sql`count(distinct ${orders.id})`),
-        revenueMinor: total(
-          sql`sum((item->>'priceMinor')::bigint * (item->>'qty')::bigint) filter (where ${isPaid})`
-        ),
-      })
-      .from(orders)
-      .crossJoin(sql`jsonb_array_elements(${orders.itemsSnapshot}) as item`)
-      .where(placedInRange)
-      .groupBy(sql`1`),
 
     // One row per day, including the days when nothing happened. All time
     // starts on the first day with a view or an order.
@@ -116,8 +134,6 @@ export async function getAnalytics(days) {
     `),
   ]);
 
-  const soldById = new Map(soldRows.map((row) => [row.productId, row]));
-
   return {
     ...stats,
     ...sales,
@@ -130,8 +146,6 @@ export async function getAnalytics(days) {
     topProducts: productRows.map(({ images, ...product }) => ({
       ...product,
       image: normalizeProductImages(images, product.title)[0] || null,
-      orders: soldById.get(product.id)?.orders || 0,
-      revenueMinor: soldById.get(product.id)?.revenueMinor || 0,
     })),
   };
 }

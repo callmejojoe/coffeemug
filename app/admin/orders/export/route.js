@@ -1,3 +1,4 @@
+import { ORDER_CHANNELS } from "@/lib/constants";
 import { toCsv } from "@/lib/csv";
 import { isAdmin } from "@/lib/require-admin";
 import { CURRENCY, TIME_ZONE } from "@/lib/store-config.mjs";
@@ -14,6 +15,7 @@ const HEADINGS = [
   "Items",
   `Total (${CURRENCY})`,
   "Private note",
+  "Source",
 ];
 
 // "2026-12-26 14:05", which spreadsheets sort and read as a date.
@@ -44,6 +46,7 @@ export async function GET(request) {
       order.itemsSnapshot.map((item) => `${itemName(item)} x${item.qty}`).join("; "),
       order.totalMinor / 100,
       order.adminNote,
+      ORDER_CHANNELS[order.channel] || order.channel,
     ]),
   ]);
 

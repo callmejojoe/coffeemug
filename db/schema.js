@@ -8,6 +8,7 @@ import {
   date,
   jsonb,
   timestamp,
+  uuid,
   check,
   index,
   primaryKey,
@@ -56,7 +57,7 @@ export const orders = pgTable(
     customerEmail: text("customer_email"),
     deliveryNote: text("delivery_note"),
     adminNote: text("admin_note").notNull().default(""), // never shown to shoppers
-    channel: text("channel").notNull(), // 'whatsapp' | 'form'
+    channel: text("channel").notNull(), // see ORDER_CHANNELS
     // [{ productId, slug, title, priceMinor, qty }], as they were when ordered,
     // with variantId and variantName if an option was chosen.
     // `deducted` is added to each one by lib/stock.js.
@@ -66,8 +67,11 @@ export const orders = pgTable(
     // Whether its items are out of the listings' stock, so none of it is taken
     // or put back twice.
     stockDeducted: boolean("stock_deducted").notNull().default(false),
-    // Hash of who ordered what, for spotting an accidental repeat.
+    // For spotting an accidental repeat: a hash of who ordered what, or the ID
+    // of the form that an order was entered in by hand.
     fingerprint: text("fingerprint"),
+    // The secret part of the receipt's link. Only the admin area may read it.
+    receiptToken: uuid("receipt_token").notNull().unique().defaultRandom(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

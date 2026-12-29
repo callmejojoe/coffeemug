@@ -2,7 +2,11 @@ import { Suspense } from "react";
 import { requireAdmin } from "@/lib/require-admin";
 import AdminSkeleton from "../_components/AdminSkeleton";
 import OrdersManager from "../_components/OrdersManager";
-import { getOrdersPage, parseOrderFilters } from "./queries";
+import {
+  getOrderListings,
+  getOrdersPage,
+  parseOrderFilters,
+} from "./queries";
 
 export const metadata = {
   title: "Orders",
@@ -13,9 +17,19 @@ async function OrdersLoader({ searchParams }) {
   await requireAdmin();
   const params = await searchParams;
   const filters = parseOrderFilters(params);
-  const { orders, ...result } = await getOrdersPage(filters, params.page);
+  const [{ orders, ...result }, listings] = await Promise.all([
+    getOrdersPage(filters, params.page),
+    getOrderListings(),
+  ]);
 
-  return <OrdersManager initialOrders={orders} {...filters} {...result} />;
+  return (
+    <OrdersManager
+      initialOrders={orders}
+      listings={listings}
+      {...filters}
+      {...result}
+    />
+  );
 }
 
 export default function AdminOrdersPage({ searchParams }) {
