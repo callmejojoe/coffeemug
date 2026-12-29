@@ -164,10 +164,191 @@ tab, and your own visits aren't counted while you're signed in as the admin.
 
 ## Deploying
 
-Set the same variables on your host for both the build and the running site,
-because the build reads listings from the database. Create the database tables
-before the first build. When an update adds files to `drizzle/`, run
-`npm run db:migrate` against the live database before deploying.
+These steps put the store on the internet. You need the site running on your own
+computer first, as in [Setup](#setup).
+
+### 1. Get a live database
+
+Create a second Postgres database, separate from the one you test with, and copy
+its connection string. [Neon](https://neon.tech) works with every host below.
+Avoid Render's free database for a real store, because it expires after 30 days.
+
+### 2. Prepare it
+
+Do this before the first deploy, because the build reads the database. Run both
+commands on your own computer. Values written in front of a command are used
+instead of the ones in `.env.local`.
+
+Create the tables:
+
+```bash
+DATABASE_URL='the live connection string' npm run db:migrate
+```
+
+Create the admin account for the live site:
+
+```bash
+DATABASE_URL='the live connection string' \
+ADMIN_EMAIL='you@example.com' \
+ADMIN_PASSWORD='a long password' \
+npm run create-admin
+```
+
+### 3. Collect the variables
+
+Your host needs these. The [table above](#environment-variables) explains each
+one and lists the optional ones, such as image uploads.
+
+| Variable | Value for the live site |
+| --- | --- |
+| `DATABASE_URL` | The live connection string. |
+| `BETTER_AUTH_SECRET` | A new one, not the one from your computer: `openssl rand -base64 32`. |
+| `BETTER_AUTH_URL` | The site's real address, such as `https://shop.example.com`. |
+| `ADMIN_EMAIL` | The email from step 2, in lowercase. |
+| `TRUSTED_IP_HEADER` | The value for your host, from [Visitor IP addresses](#visitor-ip-addresses). |
+| `STORE_CURRENCY` and `STORE_TIME_ZONE` | Yours, if they aren't `NGN` and `Africa/Lagos`. |
+
+If your host only tells you the site's address after the first deploy, put in
+your best guess, correct it afterwards, and deploy again. Do the same when you
+add your own domain.
+
+Whenever you change a variable, deploy again. Many of them are built into the
+site.
+
+### 4. Deploy
+
+Push your copy of the repo to GitHub first. It can be private.
+
+#### Netlify
+
+1. Add a new project, connect GitHub, and pick your repo. Netlify recognises
+   Next.js and fills in the build settings.
+2. Add the variables, then deploy. Later, they're under **Project configuration
+   > Environment variables**.
+
+#### Vercel
+
+1. Choose **New Project** and pick your repo. Vercel recognises Next.js and fills
+   in the build settings.
+2. Open **Environment Variables**, add them for **Production**, then choose
+   **Deploy**.
+
+Check that the plan you pick allows a business site.
+
+#### Render
+
+1. Choose **New > Web Service** and pick your repo.
+2. Fill in:
+   - **Language**: `Node`
+   - **Build Command**: `npm install && npm run build`
+   - **Start Command**: `npm start`
+3. Add the variables under **Advanced**, then choose **Deploy web service**.
+
+When you change a variable later, pick **Save, rebuild, and deploy**. **Save and
+deploy** keeps the old build. On the free plan the site sleeps after 15 minutes
+without visitors, and the next one waits about a minute.
+
+#### A VPS
+
+You need Node.js 22 or newer, Git, a domain that points to the server, and Caddy
+or nginx to handle HTTPS.
+
+1. On the server, clone your repo into `/srv/coffeemug`. Copy `.env.example` to
+   `.env.local` there and fill in the live values.
+2. Install and build:
+
+   ```bash
+   npm install
+   npm run build
+   ```
+
+3. Keep the site running with systemd. Save this as
+   `/etc/systemd/system/coffeemug.service`. Change `User` to the account that
+   owns the folder, and the path to npm if `which npm` shows another one:
+
+   ```ini
+   [Unit]
+   Description=CoffeeMug store
+   After=network-online.target
+   Wants=network-online.target
+
+   [Service]
+   User=coffeemug
+   WorkingDirectory=/srv/coffeemug
+   ExecStart=/usr/bin/npm start -- -H 127.0.0.1 -p 3000
+   Restart=always
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+
+   Then start it:
+
+   ```bash
+   sudo systemctl enable --now coffeemug
+   ```
+
+   `-H 127.0.0.1` means visitors can only reach it through Caddy or nginx.
+
+4. Point your proxy at it. Caddy gets the HTTPS certificate by itself:
+
+   ```
+   shop.example.com {
+     reverse_proxy 127.0.0.1:3000
+   }
+   ```
+
+   With nginx, put this in the site's `server` block and add a certificate, for
+   example with [Certbot](https://certbot.eff.org):
+
+   ```nginx
+   location / {
+     proxy_pass http://127.0.0.1:3000;
+     proxy_http_version 1.1;
+     proxy_set_header Host $host;
+     proxy_set_header X-Real-IP $remote_addr;
+     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+     proxy_set_header X-Forwarded-Proto $scheme;
+     proxy_buffering off;
+   }
+   ```
+
+   Saving anything in the admin area fails without the `Host` line.
+
+To deploy a change, run `git pull`, `npm install`, and `npm run build` in the
+folder, then `sudo systemctl restart coffeemug`.
+
+#### Cloudflare
+
+Cloudflare Workers can't run this app as it is, because of how it connects to the
+database. You can still keep your domain's DNS there and use any host above. Set
+the record to **DNS only**, so the visitor IP setting for that host stays right.
+
+### 5. Open the store
+
+1. Sign in at `/login` on the live site.
+2. In **Settings**, add the store name and WhatsApp number.
+3. Add a listing, then place a test order from your phone.
+4. Delete the test order in the admin area.
+
+### Later deploys
+
+Netlify, Vercel, and Render deploy again each time you push to your main branch.
+
+If a change adds files to `drizzle/`, back up the live database and run
+`db:migrate` against it, as in step 2, **before** you push. To get updates from
+this repo, see [Pulling updates](#pulling-updates-into-a-cloned-store).
+
+### If something goes wrong
+
+| What you see | What to check |
+| --- | --- |
+| The build fails with a database error | `DATABASE_URL` is set for builds too, and `db:migrate` was run against that database. |
+| The build stops and names `STORE_CURRENCY` or `STORE_TIME_ZONE` | The message says what is wrong with the value. |
+| "Invalid origin" when signing in | `BETTER_AUTH_URL` is exactly the address in your browser, including `https://` and `www`. Deploy again after changing it. |
+| Signing in brings you back to the sign-in page | `ADMIN_EMAIL` on the host is the email you sign in with, in lowercase. |
+| Customers can't order | The WhatsApp number is set in **Settings**. |
+| Shared links have no picture, or the wrong address | `BETTER_AUTH_URL` is the live address. Deploy again after changing it. |
 
 ### Visitor IP addresses
 
