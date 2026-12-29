@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { groupDays, niceMax } from "@/lib/chart-periods";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, formatMoneyShort } from "@/lib/money";
+import { LOCALE } from "@/lib/store-config.mjs";
 import styles from "./TrendCharts.module.css";
 
-const count = new Intl.NumberFormat("en-NG");
-const compact = new Intl.NumberFormat("en-NG", { notation: "compact" });
+const count = new Intl.NumberFormat(LOCALE);
 
 const CHARTS = [
   { key: "views", title: "Product views", format: count.format },
@@ -15,13 +15,13 @@ const CHARTS = [
     key: "revenueMinor",
     title: "Revenue",
     format: formatMoney,
-    formatTick: (minor) => `₦${compact.format(minor / 100)}`,
+    formatTick: formatMoneyShort,
   },
 ];
 
 // Days have no time zone, so they are read and written as UTC.
 function formatDate(day, options = { day: "numeric", month: "short" }) {
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString(LOCALE, {
     ...options,
     timeZone: "UTC",
   });

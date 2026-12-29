@@ -24,7 +24,8 @@ import {
   isValidImageUrl,
   normalizeProductImages,
 } from "@/lib/images";
-import { formatMoney } from "@/lib/money";
+import { CURRENCY_SYMBOL, formatMoney } from "@/lib/money";
+import { CURRENCY } from "@/lib/store-config.mjs";
 import { moveItem } from "@/lib/move-item";
 import { useDragReorder } from "@/lib/use-drag-reorder";
 import { useUploads } from "@/lib/use-uploads";
@@ -512,7 +513,7 @@ export default function ProductFormEditor({
         <div className={styles.twoCol}>
           <div className={styles.field}>
             <label htmlFor="editor-price" className={styles.label}>
-              Price (₦) <span className={styles.requiredMark}>*</span>
+              Price ({CURRENCY_SYMBOL}) <span className={styles.requiredMark}>*</span>
             </label>
             <input
               id="editor-price"
@@ -542,7 +543,7 @@ export default function ProductFormEditor({
               <span className={styles.helperText}>
                 {livePriceMinor !== null
                   ? `Displays as ${formatMoney(livePriceMinor)}`
-                  : "Enter the amount in naira (e.g. 30000 for ₦30,000)"}
+                  : `Enter the amount in ${CURRENCY} (e.g. 30000 for ${formatMoney(3000000)})`}
               </span>
             )}
           </div>

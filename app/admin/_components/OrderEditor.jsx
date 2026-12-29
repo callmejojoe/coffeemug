@@ -8,7 +8,7 @@ import {
   CloseIcon,
   TrashIcon,
 } from "@/components/Icons";
-import { formatMoney } from "@/lib/money";
+import { CURRENCY_SYMBOL, formatMoney } from "@/lib/money";
 import { orderTotalMinor } from "@/lib/order-items";
 import { deleteOrderAction, saveOrderAction } from "../orders/actions";
 import dialogStyles from "@/components/OrderDialog.module.css";
@@ -145,7 +145,7 @@ export default function OrderEditor({ order, onSaved, onDeleted, onClose }) {
               />
             </label>
             <label className={form.field}>
-              <span className={form.helperText}>Price each (₦)</span>
+              <span className={form.helperText}>Price each ({CURRENCY_SYMBOL})</span>
               <input
                 type="number"
                 min="0"

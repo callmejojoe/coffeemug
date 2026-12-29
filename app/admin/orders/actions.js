@@ -144,10 +144,15 @@ export async function saveOrderAction(id, changes) {
     const totalMinor = orderTotalMinor(itemsSnapshot);
     if (totalMinor > MAX_PG_INT) return { error: "That total is too large." };
 
+    const customerName = text("customerName") || null;
+    const customerPhone = text("customerPhone") || null;
+
     return {
       values: {
-        customerName: text("customerName") || null,
-        customerPhone: text("customerPhone") || null,
+        customerName,
+        customerPhone,
+        // It is made from the customer's details, so it goes when they do.
+        ...(customerName || customerPhone ? {} : { fingerprint: null }),
         deliveryNote: text("deliveryNote") || null,
         adminNote: text("adminNote"),
         itemsSnapshot,

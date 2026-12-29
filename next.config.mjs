@@ -1,4 +1,13 @@
 import { parseCloudinaryUrl } from "./lib/cloudinary-url.mjs";
+import {
+  CURRENCY,
+  TIME_ZONE,
+  storeConfigProblem,
+} from "./lib/store-config.mjs";
+
+// Better no build than a store showing the wrong prices.
+const problem = storeConfigProblem();
+if (problem) throw new Error(problem);
 
 const { apiKey, cloudName } = parseCloudinaryUrl(process.env.CLOUDINARY_URL);
 
@@ -11,8 +20,10 @@ const SECURITY_HEADERS = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Sent to the browser for the upload widget. Never add the API secret here.
+  // Sent to the browser. Never add the Cloudinary API secret here.
   env: {
+    STORE_CURRENCY: CURRENCY,
+    STORE_TIME_ZONE: TIME_ZONE,
     NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: cloudName,
     NEXT_PUBLIC_CLOUDINARY_API_KEY: apiKey,
   },

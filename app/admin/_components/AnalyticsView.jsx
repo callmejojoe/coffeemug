@@ -7,13 +7,14 @@ import Footer from "@/components/Footer";
 import { AlertCircleIcon } from "@/components/Icons";
 import ProductImage from "@/components/ProductImage";
 import { formatMoney } from "@/lib/money";
+import { LOCALE } from "@/lib/store-config.mjs";
 import AdminNavbar from "./AdminNavbar";
 import TrendCharts from "./TrendCharts";
 import shared from "./AdminDashboard.module.css";
 import styles from "./AnalyticsView.module.css";
 
-const numberFormat = new Intl.NumberFormat("en-NG");
-const percentFormat = new Intl.NumberFormat("en-NG", {
+const numberFormat = new Intl.NumberFormat(LOCALE);
+const percentFormat = new Intl.NumberFormat(LOCALE, {
   style: "percent",
   maximumFractionDigits: 1,
 });

@@ -6,8 +6,9 @@ import { useRouter } from "next/navigation";
 import BackToTop from "@/components/BackToTop";
 import Footer from "@/components/Footer";
 import { AlertCircleIcon, EditIcon } from "@/components/Icons";
-import { ORDER_STATUSES, STORE_TIME_ZONE } from "@/lib/constants";
+import { ORDER_STATUSES } from "@/lib/constants";
 import { formatMoney } from "@/lib/money";
+import { LOCALE, TIME_ZONE } from "@/lib/store-config.mjs";
 import { updateOrderStatusAction } from "../orders/actions";
 import AdminNavbar from "./AdminNavbar";
 import OrderEditor from "./OrderEditor";
@@ -21,10 +22,10 @@ const STATUS_LABELS = {
   cancelled: "Cancelled",
 };
 
-const dateFormat = new Intl.DateTimeFormat("en-NG", {
+const dateFormat = new Intl.DateTimeFormat(LOCALE, {
   dateStyle: "medium",
   timeStyle: "short",
-  timeZone: STORE_TIME_ZONE, // same output on the server and in the browser
+  timeZone: TIME_ZONE, // same output on the server and in the browser
 });
 
 // Links to the same list with some of its filters changed.

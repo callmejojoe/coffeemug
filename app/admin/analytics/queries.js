@@ -1,13 +1,14 @@
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { orders, products, productStats } from "@/db/schema";
-import { PAID_ORDER_STATUSES, STORE_TIME_ZONE } from "@/lib/constants";
+import { PAID_ORDER_STATUSES } from "@/lib/constants";
 import { normalizeProductImages } from "@/lib/images";
 import { today } from "@/lib/product-stats";
+import { TIME_ZONE } from "@/lib/store-config.mjs";
 
 const TOP_PRODUCT_LIMIT = 10;
 
-const orderDay = sql`(${orders.createdAt} at time zone ${STORE_TIME_ZONE}::text)::date`;
+const orderDay = sql`(${orders.createdAt} at time zone ${TIME_ZONE}::text)::date`;
 const isPaid = inArray(orders.status, PAID_ORDER_STATUSES);
 
 // Postgres returns sums and counts as strings, and null for a sum of no rows.

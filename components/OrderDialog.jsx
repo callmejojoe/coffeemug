@@ -98,7 +98,16 @@ export default function OrderDialog({ items, onPlaced, onFailed, onClose }) {
 
       <p className={styles.hint}>
         So the store can follow up on your order. WhatsApp opens next with the
-        message ready to send.
+        message ready to send.{" "}
+        {/* A new tab, so that nothing typed here is lost. */}
+        <a
+          href="/privacy"
+          target="_blank"
+          rel="noopener"
+          className={styles.hintLink}
+        >
+          How we use your details
+        </a>
       </p>
 
       <form className={styles.form} onSubmit={handleSubmit} noValidate>

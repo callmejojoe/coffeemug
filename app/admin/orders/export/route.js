@@ -1,6 +1,6 @@
-import { STORE_TIME_ZONE } from "@/lib/constants";
 import { toCsv } from "@/lib/csv";
 import { isAdmin } from "@/lib/require-admin";
+import { CURRENCY, TIME_ZONE } from "@/lib/store-config.mjs";
 import { getAllOrders, parseOrderFilters } from "../queries";
 
 const HEADINGS = [
@@ -11,7 +11,7 @@ const HEADINGS = [
   "Phone",
   "Delivery note",
   "Items",
-  "Total (NGN)",
+  `Total (${CURRENCY})`,
   "Private note",
 ];
 
@@ -19,7 +19,7 @@ const HEADINGS = [
 const dateFormat = new Intl.DateTimeFormat("sv-SE", {
   dateStyle: "short",
   timeStyle: "short",
-  timeZone: STORE_TIME_ZONE,
+  timeZone: TIME_ZONE,
 });
 
 // Downloads every order that matches the filters, not just one page of them.

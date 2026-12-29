@@ -36,6 +36,19 @@
   color: var(--text-secondary);
 }
 
+.hintLink {
+  color: var(--text-primary);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hintLink:focus-visible {
+  outline: none;
+  border-radius: var(--r-sm);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
 .form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

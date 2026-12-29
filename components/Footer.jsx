@@ -42,6 +42,9 @@ export default function Footer() {
           <Link href="/faq" className={styles.link}>
             FAQ
           </Link>
+          <Link href="/privacy" className={styles.link}>
+            Privacy
+          </Link>
           {websiteUrl ? (
             <a
               href={websiteUrl}

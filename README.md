@@ -59,6 +59,8 @@ You need Node.js 22 or newer and a Postgres database, such as a free
 | `BETTER_AUTH_SECRET` | Yes | Random string that signs admin sessions. Make one with `openssl rand -base64 32`. |
 | `BETTER_AUTH_URL` | Yes | The site's address, such as `http://localhost:3000`. Also used for product links in WhatsApp messages and for share previews, so set it to the real domain in production. |
 | `ADMIN_EMAIL` | Yes | The only account allowed into `/admin`. Use lowercase. |
+| `STORE_CURRENCY` | No | A three-letter code, such as `USD`. `NGN` if left out. See [Currency and time zone](#currency-and-time-zone). |
+| `STORE_TIME_ZONE` | No | A name from [this list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), such as `Africa/Accra`. `Africa/Lagos` if left out. |
 | `TRUSTED_IP_HEADER` | On a live site | The header your host puts the visitor's IP address in, used to limit orders and sign-in tries. See [Visitor IP addresses](#visitor-ip-addresses). |
 | `NEXT_PUBLIC_CF_BEACON_TOKEN` | No | Turns on [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/) for general traffic. Copy the `token` from the snippet Cloudflare gives you. |
 | `CLOUDINARY_URL` | For uploads | Copy it from your [Cloudinary](https://cloudinary.com) dashboard. It looks like `cloudinary://<api key>:<api secret>@<cloud name>`. Keep it private. |
@@ -70,6 +72,28 @@ Without `CLOUDINARY_URL`, images can still be added by URL.
 Uploads that no listing or setting uses any more are deleted from Cloudinary.
 Give each copy of the site its own Cloudinary account, because a copy can't see
 what another one still uses.
+
+## Currency and time zone
+
+`STORE_CURRENCY` is used for every price. `STORE_TIME_ZONE` sets the times shown
+on orders and when a day starts in analytics. Both are built into the site, so
+restart `npm run dev`, or deploy again, after changing them. A wrong value stops
+the build and says why.
+
+Changing the currency doesn't convert anything: a price of ₦5,000 becomes
+$5,000, on past orders too. Pick it before you start selling.
+
+## Privacy
+
+`/privacy` tells customers what is saved, why, who sees it, and how to have it
+deleted. It names Discord, Turnstile, Cloudinary, and Cloudflare Web Analytics
+only if you use them. The text is in `lib/privacy-data.js`. It is a plain
+summary, not legal advice, so check it against the law where you sell.
+
+When a customer asks you to delete their details, open the order and clear their
+name, phone number, and notes. That keeps your sales and stock right, while
+deleting the order removes it from both. Delete the Discord alert and the
+WhatsApp chat too.
 
 ## Listing statuses
 

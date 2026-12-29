@@ -20,6 +20,8 @@ export const products = pgTable("products", {
   title: text("title").notNull(),
   description: text("description"),
   priceMinor: integer("price_minor").notNull(),
+  // Replaced by lib/store-config.mjs. Nothing reads it, but the previous version
+  // of the app needs it to exist while a new one is deployed.
   currency: text("currency").notNull().default("NGN"),
   stock: integer("stock").notNull().default(0),
   status: text("status").notNull().default("available"), // see PRODUCT_STATUSES
@@ -82,7 +84,7 @@ export const productStats = pgTable(
   "product_stats",
   {
     productId: bigint("product_id", { mode: "number" }).notNull(),
-    day: date("day").notNull(), // in STORE_TIME_ZONE
+    day: date("day").notNull(), // in the store's time zone
     views: integer("views").notNull().default(0),
     cartAdds: integer("cart_adds").notNull().default(0),
     whatsappTaps: integer("whatsapp_taps").notNull().default(0),

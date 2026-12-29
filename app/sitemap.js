@@ -8,6 +8,7 @@ export default async function sitemap() {
   return [
     { url: origin },
     { url: `${origin}/faq` },
+    { url: `${origin}/privacy` },
     ...products.map((product) => ({
       url: `${origin}/products/${encodeURIComponent(product.slug)}`,
     })),

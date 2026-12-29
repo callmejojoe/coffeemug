@@ -1,0 +1,61 @@
+.page {
+  composes: page from "../faq/page.module.css";
+}
+
+.main {
+  composes: main from "../faq/page.module.css";
+}
+
+.heroCard {
+  composes: heroCard from "../faq/page.module.css";
+}
+
+.eyebrow {
+  composes: eyebrow from "../faq/page.module.css";
+}
+
+.accentDot {
+  composes: accentDot from "../faq/page.module.css";
+}
+
+.title {
+  composes: title from "../faq/page.module.css";
+}
+
+.subtitle {
+  composes: subtitle from "../faq/page.module.css";
+}
+
+.secondaryBtn {
+  composes: secondaryBtn from "../faq/page.module.css";
+}
+
+.card {
+  background: var(--bg);
+  border-radius: var(--r-lg);
+  padding: var(--s-6);
+  box-shadow: var(--raised-md);
+  display: grid;
+  gap: var(--s-3);
+  justify-items: start;
+}
+
+.heading {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.text,
+.points {
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.points {
+  padding-left: var(--s-5);
+  display: grid;
+  gap: var(--s-2);
+  list-style: disc;
+}
