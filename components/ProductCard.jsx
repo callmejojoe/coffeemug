@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { isUnlimitedStock } from "@/lib/constants";
 import { normalizeProductImages } from "@/lib/images";
-import { formatMoney } from "@/lib/money";
 import { useAddToCart } from "@/lib/use-add-to-cart";
+import { priceLabel } from "@/lib/variants";
 import { AlertCircleIcon, CheckIcon, EyeIcon, PlusIcon } from "./Icons";
 import ProductImage from "./ProductImage";
 import styles from "./ProductCard.module.css";
@@ -19,6 +19,8 @@ export default function ProductCard({
   const primaryImage = images[0];
   const showStock = !isUnlimitedStock(product.stock);
   const cart = useAddToCart({ ...product, images }, preview);
+  const hasOptions = product.variants?.length > 0;
+  const cartLabel = hasOptions ? "Choose option" : cart.label;
 
   function handleAddToCart(event) {
     event.preventDefault();
@@ -64,7 +66,7 @@ export default function ProductCard({
 
           <div className={styles.metaRow}>
             <span className={styles.price}>
-              {formatMoney(product.priceMinor)}
+              {priceLabel(product)}
             </span>
             {showStock ? (
               <span className={styles.stock}>
@@ -102,9 +104,9 @@ export default function ProductCard({
             className={`${styles.actionBtn} ${
               cart.state === "added" ? styles.actionBtnAdded : ""
             }`}
-            onClick={handleAddToCart}
-            aria-label={`${cart.label}: ${product.title}`}
-            title={cart.label}
+            onClick={hasOptions ? handleQuickView : handleAddToCart}
+            aria-label={`${cartLabel}: ${product.title}`}
+            title={cartLabel}
           >
             {cart.state === "idle" ? (
               <PlusIcon size={16} />
@@ -113,7 +115,7 @@ export default function ProductCard({
             ) : (
               <AlertCircleIcon size={16} />
             )}
-            <span className={styles.actionLabel}>{cart.label}</span>
+            <span className={styles.actionLabel}>{cartLabel}</span>
           </button>
         </div>
       </article>

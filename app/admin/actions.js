@@ -1,15 +1,27 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { updateTag } from "next/cache";
 import { after } from "next/server";
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { products, slugRedirects } from "@/db/schema";
-import { MAX_PG_INT, PRODUCT_STATUSES, UNLIMITED_STOCK } from "@/lib/constants";
+import { PRODUCT_STATUSES } from "@/lib/constants";
 import { deleteUnusedImages } from "@/lib/cloudinary";
 import { imageUrlError } from "@/lib/images";
+import {
+  PRICE_ERROR,
+  STOCK_ERROR,
+  mergeVariants,
+  parsePrice,
+  parseStock,
+  parseVariants,
+} from "@/lib/listing-input";
 import { serializeAdminProduct } from "./queries";
 import { requireAdmin } from "@/lib/require-admin";
+import { variantColumns } from "@/lib/variants";
+
+const newId = () => randomUUID().slice(0, 8);
 
 function formatActionError(error, fallback) {
   const causeMsg = error?.cause?.message;
@@ -91,38 +103,15 @@ export async function saveProductAction(payload) {
       fieldErrors.title = "Title is required.";
     }
 
-    const rawPrice =
-      payload?.price === undefined || payload?.price === null
-        ? ""
-        : String(payload.price).trim();
-    const parsedPrice = Number(rawPrice);
-    if (
-      !rawPrice ||
-      !Number.isFinite(parsedPrice) ||
-      parsedPrice < 0 ||
-      Math.round(parsedPrice * 100) > MAX_PG_INT
-    ) {
-      fieldErrors.price = "Enter a valid price (0 or greater).";
-    }
+    const { variants, error: variantsError } = parseVariants(payload?.variants);
+    if (variantsError) fieldErrors.variants = variantsError;
 
-    const rawStock =
-      payload?.stock === undefined || payload?.stock === null
-        ? ""
-        : String(payload.stock).trim();
-    let stock = UNLIMITED_STOCK;
-    if (rawStock !== "") {
-      const parsedStock = Number(rawStock);
-      if (
-        !Number.isInteger(parsedStock) ||
-        parsedStock < 0 ||
-        parsedStock > MAX_PG_INT
-      ) {
-        fieldErrors.stock =
-          "Stock must be a whole number (0 or greater), or blank for services.";
-      } else {
-        stock = parsedStock;
-      }
-    }
+    // With options, these two are worked out from them instead.
+    const hasVariants = variants.length > 0 || Boolean(variantsError);
+    const priceMinor = parsePrice(payload?.price);
+    const stock = parseStock(payload?.stock);
+    if (!hasVariants && priceMinor === null) fieldErrors.price = PRICE_ERROR;
+    if (!hasVariants && stock === null) fieldErrors.stock = STOCK_ERROR;
 
     const rawImages = Array.isArray(payload?.images) ? payload.images : [];
     const cleanedImages = [];
@@ -150,7 +139,6 @@ export async function saveProductAction(payload) {
       };
     }
 
-    const priceMinor = Math.round(parsedPrice * 100);
     const description =
       typeof payload?.description === "string" && payload.description.trim()
         ? payload.description.trim()
@@ -168,6 +156,7 @@ export async function saveProductAction(payload) {
       isActive: status === "available",
       images: cleanedImages,
       tags,
+      variants: [],
     };
     // Orders change the stock too, so an untouched number may be out of date.
     if (isEdit && payload.keepStock) delete values.stock;
@@ -233,6 +222,16 @@ export async function saveProductAction(payload) {
       previousSlug = existing.slug;
 
       const updated = await db.transaction(async (tx) => {
+        if (hasVariants) {
+          // Locked, so an order can't change the stock in between.
+          const [saved] = await tx
+            .select({ variants: products.variants })
+            .from(products)
+            .where(eq(products.id, id))
+            .for("update");
+          const merged = mergeVariants(variants, saved?.variants || [], newId);
+          Object.assign(values, variantColumns(merged));
+        }
         const [row] = await tx
           .update(products)
           .set({ slug: finalSlug, ...values })
@@ -260,6 +259,12 @@ export async function saveProductAction(payload) {
       savedRow = updated;
       after(() => deleteUnusedImages(existing.images));
     } else {
+      if (hasVariants) {
+        Object.assign(
+          values,
+          variantColumns(mergeVariants(variants, [], newId))
+        );
+      }
       const [inserted] = await db
         .insert(products)
         .values({ slug: finalSlug, ...values })

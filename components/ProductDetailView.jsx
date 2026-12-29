@@ -11,6 +11,8 @@ import { saveLastOrder } from "@/lib/order-memory";
 import { shareProduct } from "@/lib/share";
 import { useTrackView } from "@/lib/track";
 import { useAddToCart } from "@/lib/use-add-to-cart";
+import { useChoice } from "@/lib/use-choice";
+import { itemKey, priceLabel } from "@/lib/variants";
 import {
   AlertCircleIcon,
   CheckIcon,
@@ -25,6 +27,7 @@ import ProductCard from "./ProductCard";
 import ProductGallery from "./ProductGallery";
 import QuickViewModal from "./QuickViewModal";
 import { useSettings } from "./SettingsProvider";
+import VariantPicker from "./VariantPicker";
 import styles from "./ProductDetailView.module.css";
 
 export default function ProductDetailView({
@@ -41,14 +44,15 @@ export default function ProductDetailView({
   useTrackView(preview ? null : product.slug);
 
   const images = normalizeProductImages(product.images, product.title);
-  const stockNum = Number(product.stock);
+  const { item, needsChoice, setVariantId } = useChoice(product);
+  const stockNum = Number(item.stock);
   const isSold = product.status === "sold";
   const cannotBuy = isSold || stockNum <= 0;
   const { items: cartItems } = useCart();
-  const cart = useAddToCart({ ...product, images }, preview);
+  const cart = useAddToCart({ ...item, images }, preview);
   const qtyInCart = preview
     ? 0
-    : cartItems.find((item) => item.slug === product.slug)?.qty || 0;
+    : cartItems.find((line) => itemKey(line) === itemKey(item))?.qty || 0;
   const qtyLeft = stockLimit(stockNum) - qtyInCart;
   const maxQty = Math.max(1, qtyLeft);
   const qty = Math.min(chosenQty, maxQty);
@@ -89,7 +93,7 @@ export default function ProductDetailView({
 
             <div className={styles.metaRow}>
               <span className={styles.price}>
-                {formatMoney(product.priceMinor)}
+                {needsChoice ? priceLabel(product) : formatMoney(item.priceMinor)}
               </span>
               {isSold || !isUnlimitedStock(stockNum) ? (
                 <span className={styles.stock}>
@@ -132,6 +136,13 @@ export default function ProductDetailView({
               </ul>
             ) : null}
 
+            <VariantPicker
+              product={product}
+              value={item.variantId}
+              onChange={setVariantId}
+              disabled={isSold}
+            />
+
             <div className={styles.qtyRow}>
               <span className={styles.qtyLabel}>Quantity</span>
               <div className={styles.stepper}>
@@ -166,7 +177,7 @@ export default function ProductDetailView({
                   cart.state === "added" ? styles.secondaryBtnAdded : ""
                 }`}
                 onClick={() => cart.add(qty)}
-                disabled={cannotBuy || isAllInCart}
+                disabled={cannotBuy || needsChoice || isAllInCart}
               >
                 {cart.state === "idle" ? (
                   <PlusIcon size={18} />
@@ -178,7 +189,9 @@ export default function ProductDetailView({
                 <span>
                   {cannotBuy
                     ? "Sold out"
-                    : isAllInCart && cart.state === "idle"
+                    : needsChoice
+                      ? "Choose an option"
+                      : isAllInCart && cart.state === "idle"
                       ? `All ${stockNum} in your cart`
                       : cart.label}
                 </span>
@@ -187,7 +200,7 @@ export default function ProductDetailView({
               <button
                 type="button"
                 className={styles.primaryBtn}
-                disabled={cannotBuy}
+                disabled={cannotBuy || needsChoice}
                 onClick={() => {
                   if (!preview) setIsOrderOpen(true);
                 }}
@@ -295,7 +308,7 @@ export default function ProductDetailView({
 
       {isOrderOpen ? (
         <OrderDialog
-          items={[{ ...product, qty }]}
+          items={[{ ...item, qty }]}
           onPlaced={(order) => {
             // Nothing left the cart, so there is nothing to restore.
             saveLastOrder({ ...order, items: [] });

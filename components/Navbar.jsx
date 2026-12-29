@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/lib/cart";
 import { formatMoney } from "@/lib/money";
+import { itemKey, itemName } from "@/lib/variants";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -43,8 +44,8 @@ export default function Navbar({ variant = "home" }) {
     };
   }, [cartOpen]);
 
-  const slugSignature = useMemo(
-    () => items.map((item) => item.slug).join("|"),
+  const keySignature = useMemo(
+    () => items.map(itemKey).join("|"),
     [items]
   );
 
@@ -60,7 +61,11 @@ export default function Navbar({ variant = "home" }) {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            items: items.map((item) => ({ slug: item.slug, qty: item.qty })),
+            items: items.map(({ slug, variantId, qty }) => ({
+              slug,
+              variantId,
+              qty,
+            })),
           }),
           signal: controller.signal,
         });
@@ -70,7 +75,7 @@ export default function Navbar({ variant = "home" }) {
 
         const nextMap = {};
         for (const entry of data.items || []) {
-          nextMap[entry.slug] = entry;
+          nextMap[itemKey(entry)] = entry;
         }
         setReconcileMap(nextMap);
         syncItems(data.items || []);
@@ -86,13 +91,13 @@ export default function Navbar({ variant = "home" }) {
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cartOpen, isReady, slugSignature]);
+  }, [cartOpen, isReady, keySignature]);
 
   const activeSubtotalMinor = useMemo(
     () =>
       items.reduce((sum, item) => {
-        const status = reconcileMap[item.slug]?.status;
-        if (status === "deleted" || status === "unavailable") return sum;
+        const status = reconcileMap[itemKey(item)]?.status;
+        if (status && status !== "available") return sum;
         return sum + (item.priceMinor || 0) * (item.qty || 0);
       }, 0),
     [items, reconcileMap]
@@ -196,13 +201,13 @@ export default function Navbar({ variant = "home" }) {
                       </p>
                     ) : (
                       items.map((item) => {
-                        const status = reconcileMap[item.slug]?.status;
-                        const isRemovedOrSold =
-                          status === "deleted" || status === "unavailable";
+                        const status = reconcileMap[itemKey(item)]?.status;
+                        const name = itemName(item);
+                        const isRemovedOrSold = status && status !== "available";
 
                         return (
                           <div
-                            key={item.slug}
+                            key={itemKey(item)}
                             className={`${styles.popoverItem} ${
                               isRemovedOrSold ? styles.popoverItemMuted : ""
                             }`}
@@ -210,7 +215,7 @@ export default function Navbar({ variant = "home" }) {
                             <div className={styles.popoverThumb}>
                               <ProductImage
                                 src={status === "deleted" ? "" : item.image}
-                                alt={item.title}
+                                alt={name}
                                 fill
                                 sizes="44px"
                                 className={styles.popoverThumbFrame}
@@ -219,7 +224,7 @@ export default function Navbar({ variant = "home" }) {
                             <div className={styles.popoverItemInfo}>
                               {isRemovedOrSold ? (
                                 <span className={styles.popoverItemTitleMuted}>
-                                  {item.title}
+                                  {name}
                                 </span>
                               ) : (
                                 <Link
@@ -227,7 +232,7 @@ export default function Navbar({ variant = "home" }) {
                                   className={styles.popoverItemTitle}
                                   onClick={() => setCartOpen(false)}
                                 >
-                                  {item.title}
+                                  {name}
                                 </Link>
                               )}
                               <span className={styles.popoverItemMeta}>
@@ -235,6 +240,8 @@ export default function Navbar({ variant = "home" }) {
                                   ? "Listing removed"
                                   : status === "unavailable"
                                     ? "Sold out / unavailable"
+                                    : status === "changed"
+                                      ? "Options changed"
                                     : `${item.qty} × ${formatMoney(
                                         item.priceMinor
                                       )}`}
@@ -243,8 +250,8 @@ export default function Navbar({ variant = "home" }) {
                             <button
                               type="button"
                               className={styles.removeBtn}
-                              onClick={() => removeItem(item.slug)}
-                              aria-label={`Remove ${item.title} from cart`}
+                              onClick={() => removeItem(itemKey(item))}
+                              aria-label={`Remove ${name} from cart`}
                             >
                               <TrashIcon size={15} />
                             </button>

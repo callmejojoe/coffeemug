@@ -1,6 +1,7 @@
 import { toCsv } from "@/lib/csv";
 import { isAdmin } from "@/lib/require-admin";
 import { CURRENCY, TIME_ZONE } from "@/lib/store-config.mjs";
+import { itemName } from "@/lib/variants";
 import { getAllOrders, parseOrderFilters } from "../queries";
 
 const HEADINGS = [
@@ -40,7 +41,7 @@ export async function GET(request) {
       order.customerName,
       order.customerPhone,
       order.deliveryNote,
-      order.itemsSnapshot.map((item) => `${item.title} x${item.qty}`).join("; "),
+      order.itemsSnapshot.map((item) => `${itemName(item)} x${item.qty}`).join("; "),
       order.totalMinor / 100,
       order.adminNote,
     ]),

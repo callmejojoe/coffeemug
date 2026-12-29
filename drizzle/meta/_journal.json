@@ -64,6 +64,13 @@
       "when": 1798561952043,
       "tag": "0008_stock_deducted",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798564484811,
+      "tag": "0009_variants",
+      "breakpoints": true
     }
   ]
 }

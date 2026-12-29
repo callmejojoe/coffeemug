@@ -12,8 +12,8 @@ import {
 } from "@/components/Icons";
 import ProductImage from "@/components/ProductImage";
 import { LOW_STOCK, isUnlimitedStock } from "@/lib/constants";
-import { formatMoney } from "@/lib/money";
 import { showToast } from "@/lib/toast";
+import { priceLabel } from "@/lib/variants";
 import { setProductStatusAction } from "../actions";
 import AdminNavbar from "./AdminNavbar";
 import ProductFormEditor from "./ProductFormEditor";
@@ -27,7 +27,12 @@ const FILTERS = {
   sold: { label: "Sold", matches: (p) => p.status === "sold" },
   low: {
     label: "Low stock",
-    matches: (p) => p.status === "available" && p.stock <= LOW_STOCK,
+    // Any one option running low counts.
+    matches: (p) =>
+      p.status === "available" &&
+      (p.variants.length > 0 ? p.variants : [p]).some(
+        ({ stock }) => stock <= LOW_STOCK
+      ),
   },
 };
 
@@ -338,7 +343,7 @@ export default function AdminDashboard({ initialProducts = [] }) {
 
                       <div className={styles.metaRow}>
                         <span className={styles.price}>
-                          {formatMoney(product.priceMinor)}
+                          {priceLabel(product)}
                         </span>
                         <span className={styles.metaDivider} aria-hidden="true">
                           ·
@@ -347,6 +352,13 @@ export default function AdminDashboard({ initialProducts = [] }) {
                           {isUnlimitedStock(product.stock)
                             ? "Service (unlimited)"
                             : `${product.stock} in stock`}
+                          {product.variants.length > 0
+                            ? ` · ${product.variants.length} ${
+                                product.variants.length === 1
+                                  ? "option"
+                                  : "options"
+                              }`
+                            : ""}
                         </span>
                         <span className={styles.metaDivider} aria-hidden="true">
                           ·

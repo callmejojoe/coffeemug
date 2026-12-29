@@ -9,6 +9,7 @@ export function serializeAdminProduct(row) {
     createdAt: row.createdAt ? row.createdAt.toISOString() : null,
     images: normalizeProductImages(row.images, row.title || ""),
     tags: Array.isArray(row.tags) ? row.tags : [],
+    variants: Array.isArray(row.variants) ? row.variants : [],
   };
 }
 

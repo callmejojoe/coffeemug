@@ -103,6 +103,17 @@ WhatsApp chat too.
 
 Changing a listing's URL slug keeps the old links working.
 
+## Options
+
+A listing can have options, such as sizes, under **Options** in its editor. Each
+has its own name, price, and stock, and shoppers pick one before adding it to
+their cart. The catalog shows the lowest price and the total stock.
+
+If you add options to a listing that people already have in their carts, or
+remove one, the cart asks them to choose again. Orders from before then still
+work, but paying or cancelling them doesn't change that listing's stock, because
+the app can't know which option they were for.
+
 ## Stock
 
 Marking an order **Paid** or **Delivered** takes its items out of stock. Moving

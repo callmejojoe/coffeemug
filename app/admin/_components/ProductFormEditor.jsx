@@ -17,23 +17,32 @@ import {
   TrashIcon,
 } from "@/components/Icons";
 import ProductImage from "@/components/ProductImage";
-import { UNLIMITED_STOCK, isUnlimitedStock } from "@/lib/constants";
+import { isUnlimitedStock } from "@/lib/constants";
 import { focusFirstError } from "@/lib/focus-first-error";
 import {
   imageUrlError,
   isValidImageUrl,
   normalizeProductImages,
 } from "@/lib/images";
+import {
+  PRICE_ERROR,
+  STOCK_ERROR,
+  parsePrice,
+  parseStock,
+  parseVariants,
+} from "@/lib/listing-input";
 import { CURRENCY_SYMBOL, formatMoney } from "@/lib/money";
 import { CURRENCY } from "@/lib/store-config.mjs";
 import { moveItem } from "@/lib/move-item";
 import { useDragReorder } from "@/lib/use-drag-reorder";
 import { useUploads } from "@/lib/use-uploads";
+import { variantColumns } from "@/lib/variants";
 import { deleteProductAction, saveProductAction } from "../actions";
 import DragHandle from "./DragHandle";
 import ListingPreviewModal from "./ListingPreviewModal";
 import MediaUploadButton from "./MediaUploadButton";
 import StatusSelect from "./StatusSelect";
+import VariantsEditor from "./VariantsEditor";
 import dragStyles from "./DragHandle.module.css";
 import styles from "./ProductFormEditor.module.css";
 
@@ -47,6 +56,10 @@ function formatEditablePrice(priceMinor) {
   const num = Number(priceMinor || 0) / 100;
   if (!Number.isFinite(num)) return "";
   return Number.isInteger(num) ? String(num) : String(num);
+}
+
+function formatEditableStock(stock) {
+  return isUnlimitedStock(stock) ? "" : String(stock);
 }
 
 function slugify(value) {
@@ -86,11 +99,13 @@ export default function ProductFormEditor({
       title: (product?.title || "").trim(),
       slug: (product?.slug || "").trim(),
       price: product ? formatEditablePrice(product.priceMinor) : "",
-      stock: product
-        ? isUnlimitedStock(product.stock)
-          ? ""
-          : String(product.stock)
-        : "",
+      stock: product ? formatEditableStock(product.stock) : "",
+      variants: (product?.variants || []).map((variant) => ({
+        id: variant.id,
+        name: variant.name,
+        price: formatEditablePrice(variant.priceMinor),
+        stock: formatEditableStock(variant.stock),
+      })),
       status: product?.status || "available",
       description: (product?.description || "").trim(),
       images: (product?.images || [])
@@ -109,13 +124,9 @@ export default function ProductFormEditor({
   const [price, setPrice] = useState(
     product ? formatEditablePrice(product.priceMinor) : ""
   );
-  const [stock, setStock] = useState(
-    product
-      ? isUnlimitedStock(product.stock)
-        ? ""
-        : String(product.stock)
-      : ""
-  );
+  const [stock, setStock] = useState(initialSnapshot.stock);
+  const [variants, setVariants] = useState(initialSnapshot.variants);
+  const hasVariants = variants.length > 0;
   const [status, setStatus] = useState(product?.status || "available");
   const [description, setDescription] = useState(product?.description || "");
   const [images, setImages] = useState(() => {
@@ -151,6 +162,7 @@ export default function ProductFormEditor({
       slug.trim() !== initialSnapshot.slug ||
       price.trim() !== initialSnapshot.price ||
       stock.trim() !== initialSnapshot.stock ||
+      JSON.stringify(variants) !== JSON.stringify(initialSnapshot.variants) ||
       status !== initialSnapshot.status ||
       description.trim() !== initialSnapshot.description ||
       !arraysEqual(currentCleanedImages, initialSnapshot.images) ||
@@ -162,6 +174,7 @@ export default function ProductFormEditor({
     slug,
     price,
     stock,
+    variants,
     status,
     description,
     currentCleanedImages,
@@ -190,21 +203,16 @@ export default function ProductFormEditor({
     });
   }, [existingTags, tags, tagInput]);
 
-  const parsedPriceNumber = Number(price.trim());
-  const livePriceMinor =
-    price.trim() !== "" &&
-    Number.isFinite(parsedPriceNumber) &&
-    parsedPriceNumber >= 0
-      ? Math.round(parsedPriceNumber * 100)
-      : null;
+  const livePriceMinor = parsePrice(price);
 
   const draftProduct = useMemo(() => {
     const trimmedTitle = title.trim() || "Untitled Listing";
-    const trimmedStock = stock.trim();
-    const parsedStock =
-      trimmedStock === ""
-        ? UNLIMITED_STOCK
-        : Math.max(0, Math.floor(Number(trimmedStock) || 0));
+    const draftVariants = variants.map((row, index) => ({
+      id: String(index),
+      name: row.name.trim() || `Option ${index + 1}`,
+      priceMinor: parsePrice(row.price) ?? 0,
+      stock: parseStock(row.stock) ?? 0,
+    }));
 
     return {
       id: product?.id || 0,
@@ -212,7 +220,8 @@ export default function ProductFormEditor({
       title: trimmedTitle,
       description: description.trim() || null,
       priceMinor: livePriceMinor ?? 0,
-      stock: parsedStock,
+      stock: parseStock(stock) ?? 0,
+      ...(draftVariants.length > 0 ? variantColumns(draftVariants) : {}),
       status,
       images: normalizeProductImages(currentCleanedImages, trimmedTitle),
       tags,
@@ -224,6 +233,7 @@ export default function ProductFormEditor({
     description,
     livePriceMinor,
     stock,
+    variants,
     status,
     currentCleanedImages,
     tags,
@@ -249,6 +259,17 @@ export default function ProductFormEditor({
       })
       .slice(0, 6);
   }, [allProducts, product?.id, tags]);
+
+  // Starts from the price already typed. Stock starts at 0 when the option before
+  // it is counted, so that forgetting it can't make one unlimited.
+  function handleAddVariant() {
+    const last = variants.at(-1) || { price, stock: "" };
+    const nextStock = hasVariants ? (last.stock.trim() ? "0" : "") : stock;
+    setVariants([
+      ...variants,
+      { name: "", price: last.price, stock: nextStock },
+    ]);
+  }
 
   function handleTitleChange(nextTitle) {
     setTitle(nextTitle);
@@ -325,19 +346,12 @@ export default function ProductFormEditor({
       errors.title = "Title is required.";
     }
 
-    const trimmedPrice = price.trim();
-    const numPrice = Number(trimmedPrice);
-    if (!trimmedPrice || !Number.isFinite(numPrice) || numPrice < 0) {
-      errors.price = "Price is required and must be 0 or greater.";
-    }
-
-    const trimmedStock = stock.trim();
-    if (trimmedStock !== "") {
-      const numStock = Number(trimmedStock);
-      if (!Number.isInteger(numStock) || numStock < 0) {
-        errors.stock =
-          "Stock must be a whole number (0 or greater), or blank for services.";
-      }
+    if (hasVariants) {
+      const { error } = parseVariants(variants);
+      if (error) errors.variants = error;
+    } else {
+      if (livePriceMinor === null) errors.price = PRICE_ERROR;
+      if (parseStock(stock) === null) errors.stock = STOCK_ERROR;
     }
 
     const badImage = currentCleanedImages.find((url) => imageUrlError(url));
@@ -366,6 +380,12 @@ export default function ProductFormEditor({
         price: price.trim(),
         stock: stock.trim(),
         keepStock: stock.trim() === initialSnapshot.stock,
+        variants: variants.map((row) => ({
+          ...row,
+          keepStock: initialSnapshot.variants.some(
+            ({ id, stock: before }) => id === row.id && before === row.stock.trim()
+          ),
+        })),
         status,
         description: description.trim(),
         images: currentCleanedImages,
@@ -510,78 +530,88 @@ export default function ProductFormEditor({
           </div>
         </div>
 
-        <div className={styles.twoCol}>
-          <div className={styles.field}>
-            <label htmlFor="editor-price" className={styles.label}>
-              Price ({CURRENCY_SYMBOL}) <span className={styles.requiredMark}>*</span>
-            </label>
-            <input
-              id="editor-price"
-              aria-invalid={Boolean(fieldErrors.price)}
-              aria-describedby="editor-price-note"
-              type="number"
-              min="0"
-              step="0.01"
-              inputMode="decimal"
-              className={styles.input}
-              value={price}
-              onChange={(event) => {
-                setPrice(event.target.value);
-                if (fieldErrors.price) {
-                  setFieldErrors((prev) => ({ ...prev, price: undefined }));
-                }
-              }}
-              placeholder="e.g. 30000"
-              required
-              disabled={isBusy}
-            />
-            {fieldErrors.price ? (
-              <span id="editor-price-note" className={styles.fieldError}>
-                {fieldErrors.price}
-              </span>
-            ) : (
-              <span className={styles.helperText}>
-                {livePriceMinor !== null
-                  ? `Displays as ${formatMoney(livePriceMinor)}`
-                  : `Enter the amount in ${CURRENCY} (e.g. 30000 for ${formatMoney(3000000)})`}
-              </span>
-            )}
-          </div>
+        {hasVariants ? null : (
+          <div className={styles.twoCol}>
+            <div className={styles.field}>
+              <label htmlFor="editor-price" className={styles.label}>
+                Price ({CURRENCY_SYMBOL}) <span className={styles.requiredMark}>*</span>
+              </label>
+              <input
+                id="editor-price"
+                aria-invalid={Boolean(fieldErrors.price)}
+                aria-describedby="editor-price-note"
+                type="number"
+                min="0"
+                step="0.01"
+                inputMode="decimal"
+                className={styles.input}
+                value={price}
+                onChange={(event) => {
+                  setPrice(event.target.value);
+                  if (fieldErrors.price) {
+                    setFieldErrors((prev) => ({ ...prev, price: undefined }));
+                  }
+                }}
+                placeholder="e.g. 30000"
+                required
+                disabled={isBusy}
+              />
+              {fieldErrors.price ? (
+                <span id="editor-price-note" className={styles.fieldError}>
+                  {fieldErrors.price}
+                </span>
+              ) : (
+                <span className={styles.helperText}>
+                  {livePriceMinor !== null
+                    ? `Displays as ${formatMoney(livePriceMinor)}`
+                    : `Enter the amount in ${CURRENCY} (e.g. 30000 for ${formatMoney(3000000)})`}
+                </span>
+              )}
+            </div>
 
-          <div className={styles.field}>
-            <label htmlFor="editor-stock" className={styles.label}>
-              Stock
-            </label>
-            <input
-              id="editor-stock"
-              aria-invalid={Boolean(fieldErrors.stock)}
-              aria-describedby="editor-stock-note"
-              type="number"
-              min="0"
-              step="1"
-              inputMode="numeric"
-              className={styles.input}
-              value={stock}
-              onChange={(event) => {
-                setStock(event.target.value);
-                if (fieldErrors.stock) {
-                  setFieldErrors((prev) => ({ ...prev, stock: undefined }));
-                }
-              }}
-              placeholder="Blank for services"
-              disabled={isBusy}
-            />
-            {fieldErrors.stock ? (
-              <span id="editor-stock-note" className={styles.fieldError}>
-                {fieldErrors.stock}
-              </span>
-            ) : (
-              <span className={styles.helperText}>
-                Leave blank for services (unlimited). Enter 0 for sold out.
-              </span>
-            )}
+            <div className={styles.field}>
+              <label htmlFor="editor-stock" className={styles.label}>
+                Stock
+              </label>
+              <input
+                id="editor-stock"
+                aria-invalid={Boolean(fieldErrors.stock)}
+                aria-describedby="editor-stock-note"
+                type="number"
+                min="0"
+                step="1"
+                inputMode="numeric"
+                className={styles.input}
+                value={stock}
+                onChange={(event) => {
+                  setStock(event.target.value);
+                  if (fieldErrors.stock) {
+                    setFieldErrors((prev) => ({ ...prev, stock: undefined }));
+                  }
+                }}
+                placeholder="Blank for services"
+                disabled={isBusy}
+              />
+              {fieldErrors.stock ? (
+                <span id="editor-stock-note" className={styles.fieldError}>
+                  {fieldErrors.stock}
+                </span>
+              ) : (
+                <span className={styles.helperText}>
+                  Leave blank for services (unlimited). Enter 0 for sold out.
+                </span>
+              )}
+            </div>
           </div>
-        </div>
+        )}
+
+        <VariantsEditor
+          rows={variants}
+          onChange={setVariants}
+          onAdd={handleAddVariant}
+          error={fieldErrors.variants}
+          disabled={isBusy}
+        />
 
         <div className={styles.statusRow}>
           <div className={styles.statusCopy}>

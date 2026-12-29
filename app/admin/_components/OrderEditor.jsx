@@ -10,6 +10,7 @@ import {
 } from "@/components/Icons";
 import { CURRENCY_SYMBOL, formatMoney } from "@/lib/money";
 import { orderTotalMinor } from "@/lib/order-items";
+import { itemName } from "@/lib/variants";
 import { deleteOrderAction, saveOrderAction } from "../orders/actions";
 import dialogStyles from "@/components/OrderDialog.module.css";
 import form from "./ProductFormEditor.module.css";
@@ -129,7 +130,7 @@ export default function OrderEditor({ order, onSaved, onDeleted, onClose }) {
 
         {items.map((item, index) => (
           <fieldset key={index} className={styles.editItem} disabled={isBusy}>
-            <legend className={form.label}>{item.title}</legend>
+            <legend className={form.label}>{itemName(item)}</legend>
             <label className={form.field}>
               <span className={form.helperText}>Quantity (0 removes it)</span>
               <input

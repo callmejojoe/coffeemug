@@ -72,7 +72,8 @@ export async function getAnalytics(days) {
           (item->>'productId')::bigint,
           (select ${products.id} from ${products} where ${products.slug} = item->>'slug')
         )`.mapWith(Number),
-        orders: total(sql`count(*)`),
+        // An order can hold several options of one listing.
+        orders: total(sql`count(distinct ${orders.id})`),
         revenueMinor: total(
           sql`sum((item->>'priceMinor')::bigint * (item->>'qty')::bigint) filter (where ${isPaid})`
         ),

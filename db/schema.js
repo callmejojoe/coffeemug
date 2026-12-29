@@ -29,6 +29,9 @@ export const products = pgTable("products", {
   // working while a new one is deployed. Nothing reads it.
   isActive: boolean("is_active").notNull().default(true),
   images: text("images").array().notNull().default([]),
+  // [{ id, name, priceMinor, stock }], in the order shown. With any, priceMinor
+  // and stock above are worked out from them by lib/variants.js.
+  variants: jsonb("variants").notNull().default([]),
   tags: text("tags").array().notNull().default([]), // e.g. ["ceramic", "matte", "gift"]
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
@@ -54,7 +57,8 @@ export const orders = pgTable(
     deliveryNote: text("delivery_note"),
     adminNote: text("admin_note").notNull().default(""), // never shown to shoppers
     channel: text("channel").notNull(), // 'whatsapp' | 'form'
-    // [{ productId, slug, title, priceMinor, qty }], as they were when ordered.
+    // [{ productId, slug, title, priceMinor, qty }], as they were when ordered,
+    // with variantId and variantName if an option was chosen.
     // `deducted` is added to each one by lib/stock.js.
     itemsSnapshot: jsonb("items_snapshot").notNull(),
     totalMinor: integer("total_minor").notNull(),

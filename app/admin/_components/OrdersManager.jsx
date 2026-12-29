@@ -9,6 +9,7 @@ import { AlertCircleIcon, EditIcon } from "@/components/Icons";
 import { ORDER_STATUSES } from "@/lib/constants";
 import { formatMoney } from "@/lib/money";
 import { LOCALE, TIME_ZONE } from "@/lib/store-config.mjs";
+import { itemName } from "@/lib/variants";
 import { updateOrderStatusAction } from "../orders/actions";
 import AdminNavbar from "./AdminNavbar";
 import OrderEditor from "./OrderEditor";
@@ -261,7 +262,7 @@ export default function OrdersManager({
                           prefetch={false}
                           className={shared.itemLink}
                         >
-                          {item.title}
+                          {itemName(item)}
                         </Link>{" "}
                         <span className={styles.qty}>× {item.qty}</span>
                       </span>

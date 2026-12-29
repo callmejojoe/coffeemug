@@ -13,6 +13,7 @@ import {
   newlyLow,
   shouldDeduct,
   stockChanges,
+  stockColumns,
 } from "@/lib/stock";
 import { sendLowStockAlert } from "@/lib/stock-alert";
 
@@ -24,7 +25,13 @@ async function lockListings(tx, items) {
   const ids = items.map((item) => item.productId).filter(Number.isInteger);
   if (ids.length === 0) return new Map();
   const rows = await tx
-    .select({ id: products.id, title: products.title, stock: products.stock })
+    .select({
+      id: products.id,
+      title: products.title,
+      priceMinor: products.priceMinor,
+      stock: products.stock,
+      variants: products.variants,
+    })
     .from(products)
     .where(inArray(products.id, ids))
     .orderBy(asc(products.id))
@@ -64,11 +71,12 @@ async function changeOrder(id, action, decide) {
         if (stock.error) return { ok: false, error: stock.error };
 
         changes = stock.changes;
-        for (const change of changes) {
+        for (const productId of new Set(changes.map((change) => change.id))) {
+          const own = changes.filter((change) => change.id === productId);
           await tx
             .update(products)
-            .set({ stock: change.to })
-            .where(eq(products.id, change.id));
+            .set(stockColumns(listings.get(productId), own))
+            .where(eq(products.id, productId));
         }
         if (values) {
           values.itemsSnapshot = items;

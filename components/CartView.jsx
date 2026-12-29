@@ -7,6 +7,7 @@ import { cartTotalMinor } from "@/lib/cart-items";
 import { formatMoney } from "@/lib/money";
 import { isUnlimitedStock } from "@/lib/constants";
 import { saveLastOrder, useLastOrder } from "@/lib/order-memory";
+import { itemKey, itemName } from "@/lib/variants";
 import {
   AlertCircleIcon,
   ArrowLeftIcon,
@@ -41,8 +42,8 @@ export default function CartView() {
   const [reconcileError, setReconcileError] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
 
-  const slugSignature = useMemo(
-    () => items.map((item) => item.slug).join("|"),
+  const keySignature = useMemo(
+    () => items.map(itemKey).join("|"),
     [items]
   );
 
@@ -60,7 +61,11 @@ export default function CartView() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            items: items.map((item) => ({ slug: item.slug, qty: item.qty })),
+            items: items.map(({ slug, variantId, qty }) => ({
+              slug,
+              variantId,
+              qty,
+            })),
           }),
           signal: controller.signal,
         });
@@ -74,7 +79,7 @@ export default function CartView() {
 
         const nextMap = {};
         for (const entry of data.items || []) {
-          nextMap[entry.slug] = entry;
+          nextMap[itemKey(entry)] = entry;
         }
         setReconcileMap(nextMap);
         syncItems(data.items || []);
@@ -92,9 +97,9 @@ export default function CartView() {
       cancelled = true;
       controller.abort();
     };
-    // Re-verify on mount, when the set of slugs changes, and after a failed order
+    // Re-verify on mount, when the set of items changes, and after a failed order
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isReady, slugSignature, verifyCount]);
+  }, [isReady, keySignature, verifyCount]);
 
   const activeReconcileMap = useMemo(
     () => (items.length === 0 ? {} : reconcileMap),
@@ -106,8 +111,8 @@ export default function CartView() {
   const unavailableItems = useMemo(
     () =>
       items.filter((item) => {
-        const status = activeReconcileMap[item.slug]?.status;
-        return status === "deleted" || status === "unavailable";
+        const status = activeReconcileMap[itemKey(item)]?.status;
+        return status && status !== "available";
       }),
     [items, activeReconcileMap]
   );
@@ -115,8 +120,8 @@ export default function CartView() {
   const activeItems = useMemo(
     () =>
       items.filter((item) => {
-        const status = activeReconcileMap[item.slug]?.status;
-        return status !== "deleted" && status !== "unavailable";
+        const status = activeReconcileMap[itemKey(item)]?.status;
+        return !status || status === "available";
       }),
     [items, activeReconcileMap]
   );
@@ -129,7 +134,7 @@ export default function CartView() {
 
   function handlePlaced(order) {
     saveLastOrder({ ...order, items: activeItems });
-    removeMany(activeItems.map((item) => item.slug));
+    removeMany(activeItems.map(itemKey));
     setIsOrderOpen(false);
   }
 
@@ -185,12 +190,12 @@ export default function CartView() {
               <h2 className={styles.noticeTitle}>
                 {unavailableItems.length}{" "}
                 {unavailableItems.length === 1
-                  ? "listing is no longer available"
-                  : "listings are no longer available"}
+                  ? "item can't be ordered right now"
+                  : "items can't be ordered right now"}
               </h2>
               <p className={styles.noticeText}>
-                Removed or sold-out items are excluded from your order total and
-                WhatsApp message.
+                Removed, sold-out, or changed items are left out of your order
+                total and WhatsApp message.
               </p>
             </div>
           </div>
@@ -199,7 +204,7 @@ export default function CartView() {
             type="button"
             className={styles.secondaryBtn}
             onClick={() =>
-              removeMany(unavailableItems.map((item) => item.slug))
+              removeMany(unavailableItems.map(itemKey))
             }
           >
             <TrashIcon size={16} />
@@ -247,10 +252,12 @@ export default function CartView() {
         <div className={styles.grid}>
           <section className={styles.itemsCol} aria-label="Cart items">
             {items.map((item) => {
-              const live = activeReconcileMap[item.slug];
+              const key = itemKey(item);
+              const name = itemName(item);
+              const live = activeReconcileMap[key];
               const isDeleted = live?.status === "deleted";
-              const isUnavailable = live?.status === "unavailable";
-              const isRemovedOrSold = isDeleted || isUnavailable;
+              const isChanged = live?.status === "changed";
+              const isRemovedOrSold = unavailableItems.includes(item);
               const maxStock =
                 isUnlimitedStock(item.stock)
                   ? Infinity
@@ -258,7 +265,7 @@ export default function CartView() {
 
               return (
                 <article
-                  key={item.slug}
+                  key={key}
                   className={`${styles.itemCard} ${
                     isRemovedOrSold ? styles.itemCardUnavailable : ""
                   }`}
@@ -267,23 +274,23 @@ export default function CartView() {
                     <div className={styles.thumb}>
                       <ProductImage
                         src={isDeleted ? "" : item.image}
-                        alt={item.title}
+                        alt={name}
                         fill
                         sizes="76px"
                       />
                     </div>
 
                     <div className={styles.itemInfo}>
-                      {isRemovedOrSold ? (
+                      {isRemovedOrSold && !isChanged ? (
                         <span className={styles.itemTitleMuted}>
-                          {item.title}
+                          {name}
                         </span>
                       ) : (
                         <Link
                           href={`/products/${item.slug}`}
                           className={styles.itemTitle}
                         >
-                          {item.title}
+                          {name}
                         </Link>
                       )}
 
@@ -293,7 +300,9 @@ export default function CartView() {
                           <span>
                             {isDeleted
                               ? "Listing removed from store"
-                              : "Sold out / unavailable"}
+                              : isChanged
+                                ? "Options changed. Open it to choose one."
+                                : "Sold out / unavailable"}
                           </span>
                         </span>
                       ) : (
@@ -325,8 +334,8 @@ export default function CartView() {
                           <button
                             type="button"
                             className={styles.iconBtn}
-                            onClick={() => updateQty(item.slug, item.qty - 1)}
-                            aria-label={`Decrease quantity of ${item.title}`}
+                            onClick={() => updateQty(key, item.qty - 1)}
+                            aria-label={`Decrease quantity of ${name}`}
                           >
                             <MinusIcon size={16} />
                           </button>
@@ -334,9 +343,9 @@ export default function CartView() {
                           <button
                             type="button"
                             className={styles.iconBtn}
-                            onClick={() => updateQty(item.slug, item.qty + 1)}
+                            onClick={() => updateQty(key, item.qty + 1)}
                             disabled={item.qty >= maxStock}
-                            aria-label={`Increase quantity of ${item.title}`}
+                            aria-label={`Increase quantity of ${name}`}
                           >
                             <PlusIcon size={16} />
                           </button>
@@ -353,8 +362,8 @@ export default function CartView() {
                     <button
                       type="button"
                       className={styles.iconBtn}
-                      onClick={() => removeItem(item.slug)}
-                      aria-label={`Remove ${item.title}`}
+                      onClick={() => removeItem(key)}
+                      aria-label={`Remove ${name}`}
                     >
                       <TrashIcon size={16} />
                     </button>

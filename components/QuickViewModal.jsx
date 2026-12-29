@@ -7,6 +7,8 @@ import { normalizeProductImages } from "@/lib/images";
 import { formatMoney } from "@/lib/money";
 import { useTrackView } from "@/lib/track";
 import { useAddToCart } from "@/lib/use-add-to-cart";
+import { useChoice } from "@/lib/use-choice";
+import { priceLabel } from "@/lib/variants";
 import Dialog from "./Dialog";
 import {
   AlertCircleIcon,
@@ -16,13 +18,15 @@ import {
   PlusIcon,
 } from "./Icons";
 import ProductGallery from "./ProductGallery";
+import VariantPicker from "./VariantPicker";
 import styles from "./QuickViewModal.module.css";
 
 function QuickView({ product, onClose, preview }) {
   useTrackView(preview ? null : product.slug);
   const images = normalizeProductImages(product.images, product.title);
-  const cart = useAddToCart({ ...product, images }, preview);
-  const showStock = !isUnlimitedStock(product.stock);
+  const { item, needsChoice, setVariantId } = useChoice(product);
+  const cart = useAddToCart({ ...item, images }, preview);
+  const showStock = !isUnlimitedStock(item.stock);
 
   return (
     <Dialog
@@ -60,12 +64,12 @@ function QuickView({ product, onClose, preview }) {
 
           <div className={styles.metaRow}>
             <span className={styles.price}>
-              {formatMoney(product.priceMinor)}
+              {needsChoice ? priceLabel(product) : formatMoney(item.priceMinor)}
             </span>
             {showStock ? (
               <span className={styles.stock}>
                 <span className={styles.accentDot} aria-hidden="true" />
-                {product.stock} in stock
+                {item.stock} in stock
               </span>
             ) : null}
           </div>
@@ -77,6 +81,12 @@ function QuickView({ product, onClose, preview }) {
             </p>
           </div>
 
+          <VariantPicker
+            product={product}
+            value={item.variantId}
+            onChange={setVariantId}
+          />
+
           <div className={styles.actions}>
             <button
               type="button"
@@ -84,6 +94,7 @@ function QuickView({ product, onClose, preview }) {
                 cart.state === "added" ? styles.secondaryBtnAdded : ""
               }`}
               onClick={() => cart.add()}
+              disabled={needsChoice || item.stock <= 0}
             >
               {cart.state === "idle" ? (
                 <PlusIcon size={18} />
@@ -92,7 +103,7 @@ function QuickView({ product, onClose, preview }) {
               ) : (
                 <AlertCircleIcon size={18} />
               )}
-              <span>{cart.label}</span>
+              <span>{needsChoice ? "Choose an option" : cart.label}</span>
             </button>
 
             {preview ? (

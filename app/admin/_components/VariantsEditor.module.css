@@ -1,0 +1,19 @@
+.row {
+  background: var(--bg);
+  border-radius: var(--r-md);
+  padding: var(--s-4);
+  box-shadow: var(--raised-sm);
+  display: grid;
+  gap: var(--s-3);
+}
+
+.fields {
+  display: grid;
+  gap: var(--s-3);
+}
+
+@media (min-width: 640px) {
+  .fields {
+    grid-template-columns: 2fr repeat(2, minmax(0, 1fr));
+  }
+}

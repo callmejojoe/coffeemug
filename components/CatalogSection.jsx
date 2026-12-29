@@ -18,7 +18,12 @@ const SORTS = [
 const PAGE_SIZE = 24;
 
 function matchesSearch(product, words) {
-  const haystack = [product.title, product.description, ...(product.tags || [])]
+  const haystack = [
+    product.title,
+    product.description,
+    ...(product.tags || []),
+    ...(product.variants || []).map((variant) => variant.name),
+  ]
     .join(" ")
     .toLowerCase();
   return words.every((word) => haystack.includes(word));
