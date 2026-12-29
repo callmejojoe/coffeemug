@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -42,14 +43,10 @@ next-env.d.ts
 
 #random shii
 wanted-list.txt
-todo-23-12-26.txt
-todo-25-12-26.txt
-todo-26-12-26.txt
+todo*.txt
 NEUMORPHISM_DESIGN_STYLE.md
 plan.md
-report.md
-report02.md
-todo-re-report.txt
+report*.md
 
 # local-only admin (no auth yet)
 #app/admin/ --nvm

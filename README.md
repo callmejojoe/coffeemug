@@ -20,7 +20,12 @@ You need Node.js 22 or newer and a Postgres database, such as a free
    npm install
    ```
 
-2. Create `.env.local` in the project root using the variables below.
+2. Copy the example settings file, then fill in `.env.local` using the table
+   below:
+
+   ```bash
+   cp .env.example .env.local
+   ```
 
 3. Create the database tables:
 
@@ -55,7 +60,6 @@ You need Node.js 22 or newer and a Postgres database, such as a free
 | `ADMIN_EMAIL` | Yes | The only account allowed into `/admin`. Use lowercase. |
 | `NEXT_PUBLIC_CF_BEACON_TOKEN` | No | Turns on [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/) for general traffic. Copy the `token` from the snippet Cloudflare gives you. |
 | `CLOUDINARY_URL` | For uploads | Copy it from your [Cloudinary](https://cloudinary.com) dashboard. It looks like `cloudinary://<api key>:<api secret>@<cloud name>`. Keep it private. |
-
 | `DISCORD_WEBHOOK_URL` | No | Posts a message to a Discord channel for every new order. Make one under the channel's **Integrations** settings. Keep it private. |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` | No | Turns on a [Cloudflare Turnstile](https://www.cloudflare.com/products/turnstile/) check that keeps bots from sending orders. Set both or neither. |
 
@@ -96,6 +100,48 @@ tab, and your own visits aren't counted while you're signed in as the admin.
 ## Deploying
 
 Set the same variables on your host for both the build and the running site,
-because the build reads listings from the database. Add at least one
-listing before the first build, or it will fail. When an update adds files to
-`drizzle/`, run `npm run db:migrate` against the live database before deploying.
+because the build reads listings from the database. Create the database tables
+before the first build. When an update adds files to `drizzle/`, run
+`npm run db:migrate` against the live database before deploying.
+
+## Pulling updates into a cloned store
+
+A store that runs from its own copy of this repo can still get later changes.
+Add this repo as a second remote, once:
+
+```bash
+git remote add upstream https://github.com/callmejojoe/coffeemug.git
+```
+
+Then, for each update:
+
+1. Commit your own changes, then merge the update:
+
+   ```bash
+   git fetch upstream
+   git merge upstream/main
+   ```
+
+   If Git reports conflicts, fix them and commit before going on.
+
+2. Install any new packages:
+
+   ```bash
+   npm install
+   ```
+
+3. Back up the live database, then update its tables. `DATABASE_URL` here
+   overrides the one in `.env.local`:
+
+   ```bash
+   DATABASE_URL='the live connection string' npm run db:migrate
+   ```
+
+4. Check `.env.example` for new variables and add the ones you need to
+   `.env.local` and your host.
+
+5. Push to your own repo and deploy.
+
+## License
+
+[MIT](LICENSE)

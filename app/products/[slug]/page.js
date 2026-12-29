@@ -18,8 +18,13 @@ import { productJsonLd } from "@/lib/product-json-ld";
 import { getStoreSettings } from "@/lib/settings";
 import styles from "./page.module.css";
 
+// The build fails if there are no slugs to prerender, so an empty catalog uses
+// this one. No listing can have it, because slugs never contain underscores.
+const PLACEHOLDER_SLUG = "__placeholder__";
+
 export async function generateStaticParams() {
   const products = await getAvailableProducts();
+  if (products.length === 0) return [{ slug: PLACEHOLDER_SLUG }];
   return products.map((product) => ({ slug: product.slug }));
 }
 
@@ -55,6 +60,8 @@ export async function generateMetadata({ params }) {
 
 async function ProductContent({ params }) {
   const { slug } = await params;
+  if (slug === PLACEHOLDER_SLUG) notFound();
+
   const product = await getProductBySlug(slug);
 
   if (!product) {
