@@ -189,6 +189,25 @@ export async function saveProductAction(payload) {
           fieldErrors: { slug: "Slug is already in use." },
         };
       }
+
+      // Taking it over would send that listing's shared links to this one.
+      const [oldLink] = await db
+        .select({ title: products.title })
+        .from(slugRedirects)
+        .innerJoin(products, eq(products.id, slugRedirects.productId))
+        .where(
+          and(eq(slugRedirects.slug, requestedSlug), ne(products.id, id))
+        )
+        .limit(1);
+      if (oldLink) {
+        return {
+          ok: false,
+          error: "That URL slug is an old link to another listing.",
+          fieldErrors: {
+            slug: `Old links to "${oldLink.title}" still use this slug. Pick another.`,
+          },
+        };
+      }
     } else {
       finalSlug = await ensureUniqueSlug(requestedSlug, id);
     }

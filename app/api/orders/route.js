@@ -10,7 +10,7 @@ import { findProductsBySlugs } from "@/lib/queries";
 import { isRateLimited } from "@/lib/rate-limit";
 import { getAllSettings } from "@/lib/settings";
 import { siteOrigin } from "@/lib/site";
-import { passesBotCheck } from "@/lib/turnstile";
+import { botCheckProblem } from "@/lib/turnstile";
 import { buildWhatsAppOrderUrl } from "@/lib/whatsapp";
 
 // Generous, because many people on one mobile network can share an address.
@@ -105,9 +105,8 @@ export async function POST(request) {
       });
     }
 
-    if (!(await passesBotCheck(body.botToken))) {
-      return fail("Could not confirm you're human. Please try again.", 403);
-    }
+    const botProblem = await botCheckProblem(body.botToken);
+    if (botProblem) return fail(botProblem.error, botProblem.status);
 
     const { orderCode, isNew } = await saveOrder({
       channel: "whatsapp",

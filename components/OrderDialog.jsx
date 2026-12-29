@@ -33,6 +33,7 @@ export default function OrderDialog({ items, onPlaced, onFailed, onClose }) {
   const [shownTotal, setShownTotal] = useState(() => cartTotalMinor(items));
   const [previousTotal, setPreviousTotal] = useState(null);
   const [botToken, setBotToken] = useState("");
+  const [botError, setBotError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const { isOrdering, placeOrder } = useOrder();
 
@@ -145,10 +146,13 @@ export default function OrderDialog({ items, onPlaced, onFailed, onClose }) {
 
         <BotCheck
           key={attempt}
-          onToken={setBotToken}
+          onToken={(token) => {
+            setBotToken(token);
+            if (token) setBotError("");
+          }}
           onError={() =>
-            setError(
-              "The bot check could not load. Check your connection or ad blocker, then try again."
+            setBotError(
+              "The bot check could not load. Check your connection or ad blocker, then close this window and try again."
             )
           }
         />
@@ -161,6 +165,7 @@ export default function OrderDialog({ items, onPlaced, onFailed, onClose }) {
           />
         ) : null}
         <OrderNotice error={error} />
+        <OrderNotice error={botError} />
 
         <button
           type="submit"

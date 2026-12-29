@@ -6,6 +6,9 @@ const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const SCRIPT =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
+// How long the script may take before the shopper is told about it.
+const SLOW_MS = 10_000;
+
 export const isBotCheckOn = Boolean(SITE_KEY);
 
 let scriptPromise;
@@ -27,7 +30,8 @@ function loadScript() {
 }
 
 // Cloudflare Turnstile. onToken gets a token that works once, or "" when it
-// stops being valid. Change `key` to get a fresh one.
+// stops being valid. Change `key` to get a fresh one. onError can run before a
+// token still arrives: a slow script keeps loading, and Cloudflare retries.
 export default function BotCheck({ onToken, onError }) {
   const container = useRef(null);
   const handleToken = useEffectEvent((token) => onToken(token));
@@ -37,9 +41,11 @@ export default function BotCheck({ onToken, onError }) {
     if (!SITE_KEY) return;
     let widgetId;
     let isActive = true;
+    const slowTimer = setTimeout(() => handleError(), SLOW_MS);
 
     loadScript()
       .then((turnstile) => {
+        clearTimeout(slowTimer);
         if (!isActive) return;
         widgetId = turnstile.render(container.current, {
           sitekey: SITE_KEY,
@@ -52,10 +58,14 @@ export default function BotCheck({ onToken, onError }) {
           },
         });
       })
-      .catch(() => handleError());
+      .catch(() => {
+        clearTimeout(slowTimer);
+        if (isActive) handleError();
+      });
 
     return () => {
       isActive = false;
+      clearTimeout(slowTimer);
       if (widgetId) window.turnstile.remove(widgetId);
     };
   }, []);
