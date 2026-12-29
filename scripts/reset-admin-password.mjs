@@ -26,7 +26,7 @@ if (ADMIN_PASSWORD.length < MIN_PASSWORD_LENGTH) {
 const client = postgres(DATABASE_URL, { prepare: false, max: 1 });
 const auth = betterAuth({
   database: drizzleAdapter(drizzle(client), { provider: "pg", schema }),
-  emailAndPassword: { enabled: true },
+  emailAndPassword: { enabled: true, minPasswordLength: MIN_PASSWORD_LENGTH },
 });
 
 try {

@@ -10,6 +10,18 @@ import StoreLogo from "@/components/StoreLogo";
 import { authClient } from "@/lib/auth-client";
 import styles from "./page.module.css";
 
+function describeError(error, retryAfter) {
+  if (error.status === 429) {
+    const minutes = Math.ceil(retryAfter / 60);
+    const wait = minutes > 1 ? `${minutes} minutes` : "a minute";
+    return `Too many tries. Wait ${wait}, then try again.`;
+  }
+  if (error.status >= 500) {
+    return "Could not sign in right now. Please try again.";
+  }
+  return error.message || "Invalid email or password.";
+}
+
 export default function LoginForm() {
   const router = useRouter();
   const { storeName } = useSettings();
@@ -32,13 +44,18 @@ export default function LoginForm() {
     setIsSubmitting(true);
 
     try {
-      const { error } = await authClient.signIn.email({
-        email: trimmedEmail,
-        password,
-      });
+      let retryAfter = 0; // seconds
+      const { error } = await authClient.signIn.email(
+        { email: trimmedEmail, password },
+        {
+          onError: ({ response }) => {
+            retryAfter = Number(response.headers.get("X-Retry-After")) || 0;
+          },
+        }
+      );
 
       if (error) {
-        setErrorMessage(error.message || "Invalid email or password.");
+        setErrorMessage(describeError(error, retryAfter));
         setIsSubmitting(false);
         return;
       }

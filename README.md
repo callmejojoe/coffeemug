@@ -34,7 +34,8 @@ You need Node.js 22 or newer and a Postgres database, such as a free
    ```
 
 4. Create your admin account. Public sign-up is turned off, so this is the only
-   way to add one. It uses `ADMIN_EMAIL` from `.env.local`:
+   way to add one. It uses `ADMIN_EMAIL` from `.env.local`, and the password
+   needs at least 8 characters:
 
    ```bash
    ADMIN_PASSWORD='a long password' npm run create-admin
@@ -58,6 +59,7 @@ You need Node.js 22 or newer and a Postgres database, such as a free
 | `BETTER_AUTH_SECRET` | Yes | Random string that signs admin sessions. Make one with `openssl rand -base64 32`. |
 | `BETTER_AUTH_URL` | Yes | The site's address, such as `http://localhost:3000`. Also used for product links in WhatsApp messages and for share previews, so set it to the real domain in production. |
 | `ADMIN_EMAIL` | Yes | The only account allowed into `/admin`. Use lowercase. |
+| `TRUSTED_IP_HEADER` | On a live site | The header your host puts the visitor's IP address in, used to limit orders and sign-in tries. See [Visitor IP addresses](#visitor-ip-addresses). |
 | `NEXT_PUBLIC_CF_BEACON_TOKEN` | No | Turns on [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/) for general traffic. Copy the `token` from the snippet Cloudflare gives you. |
 | `CLOUDINARY_URL` | For uploads | Copy it from your [Cloudinary](https://cloudinary.com) dashboard. It looks like `cloudinary://<api key>:<api secret>@<cloud name>`. Keep it private. |
 | `DISCORD_WEBHOOK_URL` | No | Posts a message to a Discord channel for every new order. Make one under the channel's **Integrations** settings. Keep it private. |
@@ -103,6 +105,30 @@ Set the same variables on your host for both the build and the running site,
 because the build reads listings from the database. Create the database tables
 before the first build. When an update adds files to `drizzle/`, run
 `npm run db:migrate` against the live database before deploying.
+
+### Visitor IP addresses
+
+Each visitor can send 10 orders and try to sign in 10 times in 10 minutes.
+Visitors are told apart by IP address, so set `TRUSTED_IP_HEADER` to the header
+your host writes it to:
+
+| Host | `TRUSTED_IP_HEADER` |
+| --- | --- |
+| Netlify | `x-nf-client-connection-ip` |
+| Vercel | `x-real-ip` |
+| Render | `cf-connecting-ip` |
+| Cloudflare, or any server reached only through its proxy | `cf-connecting-ip` |
+| VPS behind nginx | `x-real-ip`, with `proxy_set_header X-Real-IP $remote_addr;` in the nginx config |
+| VPS behind Caddy | Leave it empty |
+
+Only name a header that your host or proxy always sets itself. Visitors can fake
+any other one and get around the limits. For the same reason, a VPS has to accept
+visitors only through its proxy, never straight to the Next.js port.
+
+When the variable is empty, the last address in `x-forwarded-for` is used. On
+Netlify and Render that can be the host's own proxy. All your customers would
+then share one order limit, and a stranger's wrong passwords could lock you out
+of signing in for 10 minutes.
 
 ## Pulling updates into a cloned store
 

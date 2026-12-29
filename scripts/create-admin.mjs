@@ -8,6 +8,7 @@ import { config } from "dotenv";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "../db/auth-schema.js";
+import { MIN_PASSWORD_LENGTH } from "../lib/constants.js";
 
 config({ path: ".env.local", quiet: true });
 
@@ -17,11 +18,15 @@ if (!ADMIN_EMAIL || !ADMIN_PASSWORD || !DATABASE_URL) {
   console.error("Set DATABASE_URL, ADMIN_EMAIL, and ADMIN_PASSWORD first.");
   process.exit(1);
 }
+if (ADMIN_PASSWORD.length < MIN_PASSWORD_LENGTH) {
+  console.error(`Use at least ${MIN_PASSWORD_LENGTH} characters.`);
+  process.exit(1);
+}
 
 const client = postgres(DATABASE_URL, { prepare: false, max: 1 });
 const auth = betterAuth({
   database: drizzleAdapter(drizzle(client), { provider: "pg", schema }),
-  emailAndPassword: { enabled: true },
+  emailAndPassword: { enabled: true, minPasswordLength: MIN_PASSWORD_LENGTH },
 });
 
 try {
