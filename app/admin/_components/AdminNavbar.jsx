@@ -11,6 +11,7 @@ import {
 import BrandName from "@/components/BrandName";
 import { useSettings } from "@/components/SettingsProvider";
 import StoreLogo from "@/components/StoreLogo";
+import ThemeToggle from "@/components/ThemeToggle";
 import { authClient } from "@/lib/auth-client";
 import styles from "./AdminNavbar.module.css";
 
@@ -71,6 +72,8 @@ export default function AdminNavbar({ active, onAdd, onLogoutError }) {
             <span>Storefront</span>
             <ExternalLinkIcon size={14} />
           </Link>
+
+          <ThemeToggle />
 
           <button
             type="button"

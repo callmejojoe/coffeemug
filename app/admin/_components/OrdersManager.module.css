@@ -73,16 +73,8 @@
   gap: var(--s-3);
 }
 
-/* The browser's own arrow would touch the rounded edge. */
-.select {
-  appearance: none;
-  min-width: 0;
-  padding-right: var(--s-7);
-  background: var(--bg)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
-    no-repeat right var(--s-4) center / 16px;
-  text-overflow: ellipsis;
-  cursor: pointer;
+.listingSelect {
+  flex: 1;
 }
 
 .addItemBtn {
@@ -130,28 +122,6 @@
   color: var(--text-secondary);
 }
 
-.statusField {
-  height: 44px;
-  padding: 0 var(--s-4);
-  border-radius: var(--r-pill);
-  background: var(--bg);
-  box-shadow: var(--raised-sm);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  transition: box-shadow var(--t-base) var(--ease);
-}
-
-.statusField:hover {
-  box-shadow: var(--raised-md);
-}
-
-.statusField:focus-within {
-  box-shadow:
-    var(--raised-sm),
-    0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
-}
-
 .statusDot {
   width: 8px;
   height: 8px;
@@ -163,23 +133,6 @@
 .statusDotActive {
   background: var(--accent);
   box-shadow: 0 0 8px var(--accent-shadow);
-}
-
-.statusSelect {
-  height: 100%;
-  border: none;
-  outline: none;
-  background: var(--bg);
-  color: var(--text-primary);
-  font-family: var(--font);
-  font-size: 16px; /* iOS zooms in on smaller fields */
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.statusSelect:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .items {

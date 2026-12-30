@@ -17,6 +17,7 @@ import BrandName from "./BrandName";
 import ProductImage from "./ProductImage";
 import { useSettings } from "./SettingsProvider";
 import StoreLogo from "./StoreLogo";
+import ThemeToggle from "./ThemeToggle";
 import styles from "./Navbar.module.css";
 
 export default function Navbar({ variant = "home" }) {
@@ -154,6 +155,8 @@ export default function Navbar({ variant = "home" }) {
               <span>Store</span>
             </Link>
           )}
+
+          <ThemeToggle />
 
           {showCartControl ? (
             <div ref={wrapRef} className={styles.cartWrap}>

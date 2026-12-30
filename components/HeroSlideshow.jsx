@@ -21,6 +21,8 @@ export default function HeroSlideshow() {
   const [isPaused, setIsPaused] = useState(false); // by the pause button
   const paused = isHeld || isPaused;
   const videoRef = useRef(null);
+  // A video that didn't start by itself, which gets a play button.
+  const [stoppedUrl, setStoppedUrl] = useState("");
 
   const total = slides.length;
   const current = slides[index] || slides[0];
@@ -47,11 +49,8 @@ export default function HeroSlideshow() {
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
-    if (prefersReduced) {
-      video.controls = true;
-    } else {
-      video.play().catch(() => {});
-    }
+    const started = prefersReduced ? Promise.reject() : video.play();
+    started.catch(() => setStoppedUrl(current.url));
   }, [current?.url]);
 
   function togglePause() {
@@ -127,6 +126,7 @@ export default function HeroSlideshow() {
                 muted
                 playsInline
                 preload="metadata"
+                onPlay={() => setStoppedUrl("")}
                 onEnded={handleVideoEnded}
                 onError={() => {
                   if (total > 1) goNext();
@@ -143,6 +143,19 @@ export default function HeroSlideshow() {
                 className={styles.slideImg}
               />
             )}
+            {isVideo && stoppedUrl === current.url ? (
+              <button
+                type="button"
+                className={`${styles.iconBtn} ${styles.playBtn}`}
+                onClick={() => {
+                  setIsPaused(false);
+                  videoRef.current?.play().catch(() => {});
+                }}
+                aria-label="Play video"
+              >
+                <PlayIcon size={18} />
+              </button>
+            ) : null}
           </div>
 
           <div className={styles.slideFooter}>

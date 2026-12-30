@@ -24,6 +24,7 @@ import DragHandle from "./DragHandle";
 import MediaUploadButton from "./MediaUploadButton";
 import PasswordForm from "./PasswordForm";
 import { Field, Section } from "./SettingsFields";
+import ThemeFields from "./ThemeFields";
 import shared from "./AdminDashboard.module.css";
 import dragStyles from "./DragHandle.module.css";
 import formStyles from "./ProductFormEditor.module.css";
@@ -59,6 +60,16 @@ export default function SettingsForm({ initialSettings }) {
   function setSocial(id, value) {
     setForm((prev) => ({ ...prev, socials: { ...prev.socials, [id]: value } }));
     setFieldErrors((prev) => ({ ...prev, [id]: undefined }));
+    setJustSaved(false);
+  }
+
+  function changeTheme(theme) {
+    setForm((prev) => ({ ...prev, theme }));
+    setFieldErrors((prev) => ({
+      ...prev,
+      lightBackground: undefined,
+      darkBackground: undefined,
+    }));
     setJustSaved(false);
   }
 
@@ -203,6 +214,13 @@ export default function SettingsForm({ initialSettings }) {
               </div>
             ))}
           </Section>
+
+          <ThemeFields
+            theme={form.theme}
+            onChange={changeTheme}
+            errors={fieldErrors}
+            disabled={isSaving}
+          />
 
           <Section
             title="Homepage slideshow"

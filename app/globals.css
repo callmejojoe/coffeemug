@@ -1,8 +1,10 @@
+/* The defaults. lib/theme.js replaces the colours with the store's own. */
 :root {
   /* Surface (Offwhite) */
   --bg: #EAE8E4;
   --shadow-light: rgba(255, 253, 250, 0.95);
   --shadow-dark: rgba(28, 25, 23, 0.16);
+  --shimmer: rgba(255, 253, 250, 0.65);
 
   /* Text (Shades of Black) */
   --text-primary: #1E1C1A;
@@ -14,6 +16,7 @@
   --accent-hover: #F09470;
   --accent-shadow: rgba(244, 162, 130, 0.48);
   --on-accent: #1E1C1A;
+  --bar: #C96A43; /* chart bars */
 
   /* Scrim & pressed accent overlays (Black / Offwhite shades) */
   --scrim: rgba(28, 25, 23, 0.25);
@@ -95,6 +98,51 @@ a {
 
 button {
   font-family: inherit;
+}
+
+/* Everything below restyles what the browser would otherwise draw its own way.
+   Dropdowns, colour pickers, tooltips, and the share box are components. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-tertiary) 55%, transparent)
+    transparent;
+}
+
+html {
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* Number fields: no up and down arrows. */
+input[type="number"] {
+  appearance: textfield;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+}
+
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  background: var(--text-secondary);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  cursor: pointer;
+}
+
+/* Text areas grow as you type, in place of the drag handle. */
+textarea {
+  field-sizing: content;
+  max-height: 60vh;
+}
+
+/* Filled-in fields keep the store's colours, not the browser's blue or yellow. */
+input:autofill {
+  -webkit-text-fill-color: var(--text-primary);
+  caret-color: var(--text-primary);
+  transition: background-color 100000s;
 }
 
 @media (prefers-reduced-motion: reduce) {

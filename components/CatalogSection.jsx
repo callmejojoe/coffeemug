@@ -6,7 +6,7 @@ import { useMasonry } from "@/lib/use-masonry";
 import { ArrowLeftIcon, ArrowRightIcon } from "./Icons";
 import ProductCard from "./ProductCard";
 import QuickViewModal from "./QuickViewModal";
-import SortMenu from "./SortMenu";
+import Select from "./Select";
 import styles from "./CatalogSection.module.css";
 
 const SORTS = [
@@ -226,7 +226,8 @@ export default function CatalogSection({
             aria-label="Search listings"
           />
 
-          <SortMenu
+          <Select
+            className={styles.sort}
             label="Sort listings"
             options={SORTS}
             value={sort}

@@ -93,7 +93,7 @@ export default function ProductCard({
             className={styles.actionBtn}
             onClick={handleQuickView}
             aria-label={`Quick view ${product.title}`}
-            title="Quick view"
+            data-tooltip="Quick view"
           >
             <EyeIcon size={16} />
             <span className={styles.actionLabel}>Quick view</span>
@@ -106,7 +106,7 @@ export default function ProductCard({
             }`}
             onClick={hasOptions ? handleQuickView : handleAddToCart}
             aria-label={`${cartLabel}: ${product.title}`}
-            title={cartLabel}
+            data-tooltip={cartLabel}
           >
             {cart.state === "idle" ? (
               <PlusIcon size={16} />

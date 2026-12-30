@@ -1,14 +1,16 @@
 import { ImageResponse } from "next/og";
 import { getStoreSettings } from "@/lib/settings";
+import { themeVars } from "@/lib/theme";
 
 // The share preview for every page that doesn't set its own image.
 export const alt = "Store name and tagline";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-// Colors match the tokens in globals.css, which can't be read from here.
+// Uses the store's colours, in the mode the owner chose.
 export default async function OpenGraphImage() {
-  const { storeName, tagline } = await getStoreSettings();
+  const { storeName, tagline, theme } = await getStoreSettings();
+  const colours = themeVars(theme[theme.mode], theme.mode);
 
   return new ImageResponse(
     (
@@ -18,8 +20,8 @@ export default async function OpenGraphImage() {
           height: "100%",
           padding: 72,
           display: "flex",
-          background: "#EAE8E4",
-          color: "#1E1C1A",
+          background: colours["--bg"],
+          color: colours["--text-primary"],
         }}
       >
         <div
@@ -30,9 +32,8 @@ export default async function OpenGraphImage() {
             flexDirection: "column",
             justifyContent: "center",
             borderRadius: 56,
-            background: "#EAE8E4",
-            boxShadow:
-              "24px 24px 48px rgba(28, 25, 23, 0.16), -24px -24px 48px rgba(255, 253, 250, 0.95)",
+            background: colours["--bg"],
+            boxShadow: `24px 24px 48px ${colours["--shadow-dark"]}, -24px -24px 48px ${colours["--shadow-light"]}`,
           }}
         >
           <div
@@ -40,7 +41,7 @@ export default async function OpenGraphImage() {
               width: 40,
               height: 40,
               borderRadius: 20,
-              background: "#F4A282",
+              background: colours["--accent"],
             }}
           />
           <div
@@ -61,7 +62,7 @@ export default async function OpenGraphImage() {
               fontSize: 40,
               lineHeight: 1.35,
               lineClamp: 2,
-              color: "#57534E",
+              color: colours["--text-secondary"],
             }}
           >
             {tagline || "Order directly on WhatsApp"}

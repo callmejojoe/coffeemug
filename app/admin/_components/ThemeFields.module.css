@@ -1,0 +1,164 @@
+.choices {
+  border: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+.choices legend {
+  margin-bottom: var(--s-2);
+}
+
+/* The radio covers its pill, unseen, so taps and screen readers find it. */
+.segment {
+  position: relative;
+}
+
+.radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segmentText {
+  min-height: 44px;
+  padding: 0 var(--s-5);
+  display: flex;
+  align-items: center;
+  border-radius: var(--r-pill);
+  box-shadow: var(--raised-sm);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.radio:checked + .segmentText {
+  box-shadow:
+    var(--inset-sm),
+    0 0 0 2px var(--accent);
+}
+
+.radio:focus-visible + .segmentText {
+  outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: 2px;
+}
+
+.toggle {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.switch {
+  appearance: none;
+  position: relative;
+  width: 52px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  box-shadow: var(--inset-sm);
+  cursor: pointer;
+  transition: background var(--t-base) var(--ease);
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+  transition:
+    transform var(--t-base) var(--ease),
+    background var(--t-base) var(--ease);
+}
+
+.switch:checked {
+  background: var(--accent);
+}
+
+.switch:checked::after {
+  background: var(--on-accent);
+  transform: translateX(22px);
+}
+
+.switch:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: 2px;
+}
+
+.radio:disabled,
+.switch:disabled {
+  cursor: not-allowed;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--s-5);
+}
+
+.mode {
+  display: grid;
+  gap: var(--s-3);
+  align-content: start;
+}
+
+.pickers {
+  display: grid;
+  gap: var(--s-3);
+}
+
+/* The preview sets the colour variables on itself. Shadows are written out here,
+   because --raised-* were already worked out from the page's colours. */
+.preview {
+  padding: var(--s-5);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  box-shadow: inset 2px 2px 4px var(--shadow-dark),
+    inset -2px -2px 4px var(--shadow-light);
+}
+
+.card {
+  display: grid;
+  gap: var(--s-2);
+  justify-items: start;
+  padding: var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  box-shadow: 6px 6px 12px var(--shadow-dark),
+    -6px -6px 12px var(--shadow-light);
+}
+
+.title {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.text {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.button {
+  margin-top: var(--s-2);
+  padding: var(--s-2) var(--s-4);
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.reset {
+  justify-self: start;
+}

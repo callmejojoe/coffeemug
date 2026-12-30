@@ -382,7 +382,7 @@ export default function AdminDashboard({ initialProducts = [] }) {
                     <StatusSelect
                       status={product.status}
                       onChange={(status) => handleStatusChange(product, status)}
-                      aria-label={`Status of ${product.title}`}
+                      label={`Status of ${product.title}`}
                       disabled={savingIds[product.id]}
                     />
 

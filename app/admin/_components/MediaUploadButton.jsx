@@ -2,7 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { UploadIcon } from "@/components/Icons";
+import { useSettings } from "@/components/SettingsProvider";
 import { UPLOAD_DELIVERY } from "@/lib/images";
+import { themeVars } from "@/lib/theme";
+import { useThemeMode } from "@/lib/use-theme-mode";
 import styles from "./ProductFormEditor.module.css";
 
 const CLOUD_NAME = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
@@ -13,22 +16,29 @@ const WIDGET_SCRIPT = "https://upload-widget.cloudinary.com/global/all.js";
 
 const MB = 1000 * 1000;
 
-// Matches the widget's popup to the tokens in globals.css.
-const WIDGET_PALETTE = {
-  window: "#EAE8E4",
-  windowBorder: "#57534E", // also the "Drag and drop" text
-  sourceBg: "#EAE8E4",
-  tabIcon: "#1E1C1A",
-  menuIcons: "#57534E",
-  textDark: "#1E1C1A",
-  textLight: "#1E1C1A", // label on the peach button
-  link: "#F4A282", // also the Browse button
-  action: "#F4A282",
-  inactiveTabIcon: "#6B6660",
-  inProgress: "#F4A282",
-  complete: "#57534E",
-  error: "#F4A282", // background behind dark error text
-};
+// Matches the widget's popup to the store's colours.
+function widgetPalette(colours, mode) {
+  const vars = themeVars(colours, mode);
+  const text = vars["--text-primary"];
+  const muted = vars["--text-secondary"];
+  const accent = vars["--accent"];
+  return {
+    window: vars["--bg"],
+    windowBorder: muted, // also the "Drag and drop" text
+    sourceBg: vars["--bg"],
+    tabIcon: text,
+    menuIcons: muted,
+    textDark: text,
+    textLight: vars["--on-accent"], // label on the accent button
+    link: accent, // also the Browse button
+    action: accent,
+    inactiveTabIcon: vars["--text-tertiary"],
+    inProgress: accent,
+    complete: muted,
+    // Background behind the error text, which is textDark.
+    error: vars["--bg"],
+  };
+}
 
 let scriptPromise;
 
@@ -85,8 +95,10 @@ export default function MediaUploadButton({
   disabled = false,
 }) {
   const widget = useRef(null);
-  const widgetMaxFiles = useRef(null);
+  const widgetOptions = useRef(null);
   const isMounted = useRef(false);
+  const { theme } = useSettings();
+  const [mode] = useThemeMode();
 
   useEffect(() => {
     isMounted.current = true;
@@ -104,7 +116,7 @@ export default function MediaUploadButton({
       <button
         type="button"
         className={styles.smallBtn}
-        title="Add CLOUDINARY_URL (see the README) to turn on uploads"
+        data-tooltip="Add CLOUDINARY_URL (see the README) to turn on uploads"
         disabled
       >
         <UploadIcon size={16} />
@@ -131,12 +143,14 @@ export default function MediaUploadButton({
     try {
       const cloudinary = await loadWidgetScript();
       if (!isMounted.current) return;
-      // The limit can't be changed on a widget that already exists.
-      if (widget.current && widgetMaxFiles.current !== maxFiles) {
+      // The limit and colours can't be changed on a widget that already exists.
+      const palette = widgetPalette(theme[mode], mode);
+      const options = JSON.stringify([maxFiles, palette]);
+      if (widget.current && widgetOptions.current !== options) {
         widget.current.destroy();
         widget.current = null;
       }
-      widgetMaxFiles.current = maxFiles;
+      widgetOptions.current = options;
       widget.current ??= cloudinary.createUploadWidget(
         {
           cloudName: CLOUD_NAME,
@@ -150,7 +164,7 @@ export default function MediaUploadButton({
           clientAllowedFormats: allowVideo ? ["image", "video"] : ["image"],
           maxImageFileSize: 10 * MB,
           maxVideoFileSize: 40 * MB,
-          styles: { palette: WIDGET_PALETTE },
+          styles: { palette },
         },
         handleResult
       );

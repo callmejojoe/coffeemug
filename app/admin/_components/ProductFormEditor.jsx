@@ -624,7 +624,7 @@ export default function ProductFormEditor({
           <StatusSelect
             status={status}
             onChange={setStatus}
-            aria-label="Status"
+            label="Status"
             aria-describedby="editor-status-note"
             disabled={isBusy}
           />
@@ -777,7 +777,7 @@ export default function ProductFormEditor({
                         onClick={() => moveImage(index, index - 1)}
                         disabled={isBusy || index === 0}
                         aria-label={`Move image ${index + 1} up`}
-                        title="Move up"
+                        data-tooltip="Move up"
                       >
                         <ChevronUpIcon size={16} />
                       </button>
@@ -787,7 +787,7 @@ export default function ProductFormEditor({
                         onClick={() => moveImage(index, index + 1)}
                         disabled={isBusy || index === images.length - 1}
                         aria-label={`Move image ${index + 1} down`}
-                        title="Move down"
+                        data-tooltip="Move down"
                       >
                         <ChevronDownIcon size={16} />
                       </button>
@@ -797,7 +797,7 @@ export default function ProductFormEditor({
                         onClick={() => handleRemoveImageSlot(index)}
                         disabled={isBusy}
                         aria-label={`Remove image ${index + 1}`}
-                        title="Remove image"
+                        data-tooltip="Remove image"
                       >
                         <TrashIcon size={16} />
                       </button>

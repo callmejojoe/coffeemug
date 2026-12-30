@@ -308,3 +308,11 @@
     align-items: center;
   }
 }
+
+/* For a video that didn't start by itself. */
+.playBtn {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  z-index: 2;
+}

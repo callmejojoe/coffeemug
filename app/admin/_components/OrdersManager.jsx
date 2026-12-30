@@ -20,6 +20,7 @@ import {
 } from "@/lib/constants";
 import { formatMoney } from "@/lib/money";
 import { receiptPath } from "@/lib/receipt";
+import Select from "@/components/Select";
 import { shareLink } from "@/lib/share";
 import { LOCALE, TIME_ZONE } from "@/lib/store-config.mjs";
 import { showToast } from "@/lib/toast";
@@ -30,6 +31,11 @@ import NewOrderDialog from "./NewOrderDialog";
 import OrderEditor from "./OrderEditor";
 import shared from "./AdminDashboard.module.css";
 import styles from "./OrdersManager.module.css";
+
+const STATUS_OPTIONS = ORDER_STATUSES.map((id) => ({
+  id,
+  label: ORDER_STATUS_LABELS[id],
+}));
 
 const dateFormat = new Intl.DateTimeFormat(LOCALE, {
   dateStyle: "medium",
@@ -236,29 +242,21 @@ export default function OrdersManager({
                     </span>
                   </div>
 
-                  <label className={styles.statusField}>
+                  <Select
+                    variant="pill"
+                    label={`Status of order ${order.orderCode}`}
+                    options={STATUS_OPTIONS}
+                    value={order.status}
+                    onChange={(status) => handleStatusChange(order, status)}
+                    disabled={savingIds[order.id]}
+                  >
                     <span
                       className={`${styles.statusDot} ${
                         order.status === "pending" ? styles.statusDotActive : ""
                       }`}
                       aria-hidden="true"
                     />
-                    <select
-                      className={styles.statusSelect}
-                      aria-label={`Status of order ${order.orderCode}`}
-                      value={order.status}
-                      onChange={(event) =>
-                        handleStatusChange(order, event.target.value)
-                      }
-                      disabled={savingIds[order.id]}
-                    >
-                      {ORDER_STATUSES.map((status) => (
-                        <option key={status} value={status}>
-                          {ORDER_STATUS_LABELS[status]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  </Select>
                 </div>
 
                 {order.customerName || order.customerPhone ? (

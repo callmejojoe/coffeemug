@@ -95,6 +95,17 @@ name, phone number, and notes. That keeps your sales and stock right, while
 deleting the order removes it from both. Delete the Discord alert and the
 WhatsApp chat too.
 
+## Appearance
+
+Under **Settings > Appearance**, pick light or dark mode, a background colour,
+and an accent colour. They apply to the storefront and the admin area. Text
+colours and shadows are worked out from them, so a light background has to be
+light and a dark one dark.
+
+Turn on **Let visitors switch between light and dark** to add a button to the
+header. You then pick colours for both modes. Check that your logo shows up on
+both.
+
 ## Listing statuses
 
 - **Draft**: private. Its page shows "not found".

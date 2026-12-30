@@ -1,8 +1,8 @@
-import { THEME_COLOR } from "@/lib/constants";
 import { getStoreSettings } from "@/lib/settings";
 
 export default async function manifest() {
-  const { storeName, bio } = await getStoreSettings();
+  const { storeName, bio, theme } = await getStoreSettings();
+  const { background } = theme[theme.mode];
 
   return {
     name: storeName,
@@ -10,8 +10,8 @@ export default async function manifest() {
     description: bio || undefined,
     start_url: "/",
     display: "standalone",
-    background_color: THEME_COLOR,
-    theme_color: THEME_COLOR,
+    background_color: background,
+    theme_color: background,
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },

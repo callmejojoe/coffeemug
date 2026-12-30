@@ -10,8 +10,6 @@
 }
 
 .chart {
-  /* A darker step of --accent, which is too faint for a thin bar. */
-  --bar: #c96a43;
   min-width: 0;
   margin: 0;
   padding: var(--s-5);
@@ -96,12 +94,33 @@
 .details summary {
   width: fit-content;
   min-height: 44px;
-  display: list-item;
-  align-content: center;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  list-style: none;
   border-radius: var(--r-sm);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.details summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A chevron in place of the browser's triangle. */
+.details summary::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  transition: transform var(--t-fast) var(--ease);
+}
+
+.details[open] summary::before {
+  transform: rotate(45deg);
 }
 
 .details summary:focus-visible {

@@ -1,10 +1,13 @@
 import { Poppins } from "next/font/google";
 import { SettingsProvider } from "@/components/SettingsProvider";
+import ShareDialog from "@/components/ShareDialog";
+import Tooltip from "@/components/Tooltip";
 import Toaster from "@/components/Toaster";
 import { getStoreSettings } from "@/lib/settings";
 import "./globals.css";
 import Script from "next/script";
-import { THEME_COLOR } from "@/lib/constants";
+import InlineScript from "@/components/InlineScript";
+import { themeCss, themeScript } from "@/lib/theme";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -12,7 +15,11 @@ const poppins = Poppins({
   weight: ["300", "400", "500", "600"],
 });
 
-export const viewport = { themeColor: THEME_COLOR };
+// The colour of the phone's browser bar.
+export async function generateViewport() {
+  const { theme } = await getStoreSettings();
+  return { themeColor: theme[theme.mode].background };
+}
 
 export async function generateMetadata() {
   const { storeName, bio, faviconUrl } = await getStoreSettings();
@@ -32,11 +39,22 @@ export async function generateMetadata() {
 export default async function RootLayout({ children }) {
   const settings = await getStoreSettings();
 
+  const { theme } = settings;
+
   return (
-    <html lang="en" className={poppins.variable}>
+    // The script below may set data-theme before React takes over.
+    <html lang="en" className={poppins.variable} suppressHydrationWarning>
+      <head>
+        <style dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />
+        {theme.visitorToggle ? (
+          <InlineScript html={themeScript(theme)} />
+        ) : null}
+      </head>
       <body>
         <SettingsProvider settings={settings}>{children}</SettingsProvider>
         <Toaster />
+        <ShareDialog />
+        <Tooltip />
 
         {process.env.NEXT_PUBLIC_CF_BEACON_TOKEN && (
           <Script

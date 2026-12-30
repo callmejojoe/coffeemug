@@ -1,6 +1,6 @@
 .wrap {
   position: relative;
-  width: 232px;
+  min-width: 0;
   max-width: 100%;
 }
 
@@ -59,13 +59,18 @@
   position: absolute;
   top: calc(100% + var(--s-3));
   left: 0;
-  right: 0;
-  z-index: 20;
+  z-index: 30;
+  min-width: 100%;
+  width: max-content;
+  max-width: min(340px, 80vw);
+  max-height: min(320px, 50vh);
+  overflow-y: auto;
   padding: var(--s-3);
   background: var(--bg);
   border-radius: var(--r-lg);
   box-shadow: var(--raised-lg);
   display: grid;
+  grid-auto-rows: max-content;
   gap: var(--s-1);
 }
 
@@ -111,11 +116,43 @@
     0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
+.value {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.trigger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Inside a form, to match the text fields. */
+.field .trigger {
+  box-shadow: var(--inset-sm);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.pill .trigger {
+  height: 44px;
+  padding: 0 var(--s-4);
+}
+
+/* These sit at the right edge of a card. */
+.pill .list {
+  left: auto;
+  right: 0;
+}
+
 .dot {
+  flex-shrink: 0;
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  flex-shrink: 0;
 }
 
 .option[aria-selected="true"] .dot {

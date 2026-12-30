@@ -120,6 +120,7 @@ export const settings = pgTable(
     contactUrl: text("contact_url").notNull().default(""),
     heroLinkLabel: text("hero_link_label").notNull().default(""),
     heroLinkUrl: text("hero_link_url").notNull().default(""),
+    theme: jsonb("theme").notNull().default({}), // see lib/theme.js
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow()

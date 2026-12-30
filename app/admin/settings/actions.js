@@ -9,6 +9,12 @@ import { MAX_SLIDES, SOCIAL_PLATFORMS } from "@/lib/constants";
 import { imageUrlError } from "@/lib/images";
 import { requireAdmin } from "@/lib/require-admin";
 import { getAllSettings } from "@/lib/settings";
+import {
+  DEFAULT_THEME,
+  THEME_MODES,
+  backgroundProblem,
+  parseTheme,
+} from "@/lib/theme";
 
 const BAD_LINK = "Must be a full link starting with https:// or http://.";
 
@@ -51,6 +57,7 @@ export async function saveSettingsAction(payload) {
     whatsappNumber: text(payload?.whatsappNumber),
     socials: {},
     slides: [],
+    theme: parseTheme(payload?.theme),
   };
 
   if (!values.storeName) fieldErrors.storeName = "Store name is required.";
@@ -75,6 +82,18 @@ export async function saveSettingsAction(payload) {
     } else {
       fieldErrors.whatsappNumber =
         "Use the full number with country code, e.g. 2348012345678 (not 0801...).";
+    }
+  }
+
+  const { theme } = values;
+  for (const mode of THEME_MODES) {
+    const problem = backgroundProblem(theme[mode].background, mode);
+    if (!problem) continue;
+    if (theme.visitorToggle || theme.mode === mode) {
+      fieldErrors[`${mode}Background`] = problem;
+    } else {
+      // Not on show, so don't hold up saving over it.
+      theme[mode] = DEFAULT_THEME[mode];
     }
   }
 

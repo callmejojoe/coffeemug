@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Dialog from "@/components/Dialog";
+import Select from "@/components/Select";
 import {
   AlertCircleIcon,
   CheckIcon,
@@ -34,6 +35,14 @@ import styles from "./OrdersManager.module.css";
 
 const NEW_STATUSES = ORDER_STATUSES.filter((status) => status !== "cancelled");
 const STATUS_NOTES = { draft: "draft", sold: "marked sold" };
+const CHANNEL_OPTIONS = MANUAL_CHANNELS.map((id) => ({
+  id,
+  label: ORDER_CHANNELS[id],
+}));
+const STATUS_OPTIONS = NEW_STATUSES.map((id) => ({
+  id,
+  label: ORDER_STATUS_LABELS[id],
+}));
 
 let lastKey = 0;
 function emptyItem() {
@@ -70,6 +79,16 @@ export default function NewOrderDialog({
     ...readQtyPrice(item),
   }));
   const totalMinor = orderTotalMinor(typedItems);
+  // Select compares ids as they are, and a chosen listing is kept as text.
+  const listingOptions = [
+    { id: "", label: "Choose a listing" },
+    ...listings.map(({ id, title, status, stock }) => ({
+      id: String(id),
+      label: `${title}${
+        STATUS_NOTES[status] ? `, ${STATUS_NOTES[status]}` : ""
+      }${stockNote(stock)}`,
+    })),
+  ];
   const hasInput =
     items.length > 1 ||
     items.some((item) => item.productId) ||
@@ -145,40 +164,30 @@ export default function NewOrderDialog({
 
       <form className={form.form} noValidate onSubmit={handleSubmit}>
         <div className={styles.editItem}>
-          <label className={form.field}>
+          <div className={form.field}>
             <span className={form.label}>Source</span>
-            <select
-              className={`${form.input} ${styles.select}`}
+            <Select
+              variant="field"
+              label="Source"
+              options={CHANNEL_OPTIONS}
               value={source.channel}
-              onChange={(event) =>
-                setSource((prev) => ({ ...prev, channel: event.target.value }))
+              onChange={(channel) =>
+                setSource((prev) => ({ ...prev, channel }))
               }
               disabled={isBusy}
-            >
-              {MANUAL_CHANNELS.map((channel) => (
-                <option key={channel} value={channel}>
-                  {ORDER_CHANNELS[channel]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={form.field}>
+            />
+          </div>
+          <div className={form.field}>
             <span className={form.label}>Status</span>
-            <select
-              className={`${form.input} ${styles.select}`}
+            <Select
+              variant="field"
+              label="Status"
+              options={STATUS_OPTIONS}
               value={source.status}
-              onChange={(event) =>
-                setSource((prev) => ({ ...prev, status: event.target.value }))
-              }
+              onChange={(status) => setSource((prev) => ({ ...prev, status }))}
               disabled={isBusy}
-            >
-              {NEW_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {ORDER_STATUS_LABELS[status]}
-                </option>
-              ))}
-            </select>
-          </label>
+            />
+          </div>
         </div>
         <span className={form.helperText}>
           {PAID_ORDER_STATUSES.includes(source.status)
@@ -193,21 +202,15 @@ export default function NewOrderDialog({
             <fieldset key={item.key} className={styles.newItem} disabled={isBusy}>
               <legend className={form.label}>Item {index + 1}</legend>
               <div className={styles.newItemRow}>
-                <select
-                  className={`${form.input} ${styles.select}`}
-                  aria-label="Listing"
+                <Select
+                  variant="field"
+                  className={styles.listingSelect}
+                  label="Listing"
+                  options={listingOptions}
                   value={listing ? item.productId : ""}
-                  onChange={(event) => choose(item.key, event.target.value)}
-                >
-                  <option value="">Choose a listing</option>
-                  {listings.map(({ id, title, status, stock }) => (
-                    <option key={id} value={id}>
-                      {title}
-                      {STATUS_NOTES[status] ? `, ${STATUS_NOTES[status]}` : ""}
-                      {stockNote(stock)}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(productId) => choose(item.key, productId)}
+                  disabled={isBusy}
+                />
                 {items.length > 1 ? (
                   <button
                     type="button"
@@ -224,22 +227,22 @@ export default function NewOrderDialog({
                 ) : null}
               </div>
               {variants.length > 0 ? (
-                <select
-                  className={`${form.input} ${styles.select}`}
-                  aria-label="Option"
+                <Select
+                  variant="field"
+                  label="Option"
+                  options={[
+                    { id: "", label: "Choose an option" },
+                    ...variants.map(({ id, name, stock }) => ({
+                      id,
+                      label: `${name}${stockNote(stock)}`,
+                    })),
+                  ]}
                   value={item.variantId}
-                  onChange={(event) =>
-                    choose(item.key, item.productId, event.target.value)
+                  onChange={(variantId) =>
+                    choose(item.key, item.productId, variantId)
                   }
-                >
-                  <option value="">Choose an option</option>
-                  {variants.map(({ id, name, stock }) => (
-                    <option key={id} value={id}>
-                      {name}
-                      {stockNote(stock)}
-                    </option>
-                  ))}
-                </select>
+                  disabled={isBusy}
+                />
               ) : null}
               <div className={styles.editItem}>
                 <QtyPriceFields

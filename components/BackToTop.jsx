@@ -29,7 +29,7 @@ export default function BackToTop() {
       className={`${styles.btn} ${visible ? styles.visible : ""}`}
       onClick={scrollToTop}
       aria-label="Back to top"
-      title="Back to top"
+      data-tooltip="Back to top"
     >
       <ArrowUpIcon size={20} />
     </button>

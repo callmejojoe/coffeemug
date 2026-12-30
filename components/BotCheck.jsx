@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef } from "react";
+import { useThemeMode } from "@/lib/use-theme-mode";
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const SCRIPT =
@@ -36,6 +37,8 @@ export default function BotCheck({ onToken, onError }) {
   const container = useRef(null);
   const handleToken = useEffectEvent((token) => onToken(token));
   const handleError = useEffectEvent(() => onError());
+  const [mode] = useThemeMode();
+  const currentMode = useEffectEvent(() => mode);
 
   useEffect(() => {
     if (!SITE_KEY) return;
@@ -50,6 +53,7 @@ export default function BotCheck({ onToken, onError }) {
         widgetId = turnstile.render(container.current, {
           sitekey: SITE_KEY,
           size: "flexible",
+          theme: currentMode(),
           callback: (token) => handleToken(token),
           "expired-callback": () => handleToken(""),
           "error-callback": () => {

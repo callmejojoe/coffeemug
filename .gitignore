@@ -47,6 +47,7 @@ todo*.txt
 NEUMORPHISM_DESIGN_STYLE.md
 plan.md
 report*.md
+CLAUDE.md
 
 # local-only admin (no auth yet)
 #app/admin/ --nvm

@@ -14,11 +14,12 @@ export const metadata = {
 };
 
 export default async function PrivacyPage() {
-  const { storeName, contactUrl } = await getStoreSettings();
+  const { storeName, contactUrl, theme } = await getStoreSettings();
   const sections = buildPrivacySections({
     storeName,
     contactUrl,
     uses: {
+      themeToggle: theme.visitorToggle,
       webAnalytics: Boolean(process.env.NEXT_PUBLIC_CF_BEACON_TOKEN),
       discord: Boolean(process.env.DISCORD_WEBHOOK_URL),
       botCheck: Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY),

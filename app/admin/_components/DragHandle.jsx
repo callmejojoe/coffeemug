@@ -6,7 +6,7 @@ export default function DragHandle(props) {
   return (
     <span
       className={styles.handle}
-      title="Drag to reorder"
+      data-tooltip="Drag to reorder"
       aria-hidden="true"
       {...props}
     >

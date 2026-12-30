@@ -188,7 +188,7 @@
   font-size: 16px; /* iOS zooms in on smaller fields */
   font-weight: 400;
   line-height: 1.55;
-  resize: vertical;
+  resize: none;
   transition: box-shadow var(--t-base) var(--ease);
 }
 
