@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { findUnusedAssets, parseStoreAsset } from "../lib/cloudinary-assets.js";
-import { imageUrlError, sizedImageUrl } from "../lib/images.js";
+import { appIconUrl, imageUrlError, sizedImageUrl } from "../lib/images.js";
 
 const host = "https://res.cloudinary.com/mine/image/upload";
 const uploaded = `${host}/f_auto,q_auto,c_limit,w_1600/v12/store/abc.jpg`;
@@ -43,6 +43,21 @@ test("Cloudinary images are asked for at the size shown", () => {
   assert.equal(sizedImageUrl("https://example.com/a.jpg", 384), null);
   assert.equal(sizedImageUrl(`${host}/c_crop,w_50/v12/a.jpg`, 384), null);
   assert.equal(sizedImageUrl(`${host}/s--abc--/v12/a.jpg`, 384), null);
+});
+
+test("home screen icons are made from the original favicon", () => {
+  const favicon = `${host}/f_png,c_fit,w_96,h_96/v12/store/abc.png`;
+  assert.equal(
+    appIconUrl(favicon, 192),
+    `${host}/c_fit,w_192,h_192/c_pad,w_192,h_192,b_transparent,f_png/v12/store/abc.png`
+  );
+  assert.equal(
+    appIconUrl(favicon, 512, { background: "#eae8e4", scale: 0.8 }),
+    `${host}/c_fit,w_410,h_410/c_pad,w_512,h_512,b_rgb:eae8e4,f_png/v12/store/abc.png`
+  );
+  // No favicon, or one on another host.
+  assert.equal(appIconUrl("", 192), null);
+  assert.equal(appIconUrl("https://example.com/a.png", 192), null);
 });
 
 test("http:// images are refused with a reason", () => {

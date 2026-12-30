@@ -3,6 +3,7 @@ import { SettingsProvider } from "@/components/SettingsProvider";
 import ShareDialog from "@/components/ShareDialog";
 import Tooltip from "@/components/Tooltip";
 import Toaster from "@/components/Toaster";
+import { appIconUrl } from "@/lib/images";
 import { getStoreSettings } from "@/lib/settings";
 import "./globals.css";
 import Script from "next/script";
@@ -22,7 +23,9 @@ export async function generateViewport() {
 }
 
 export async function generateMetadata() {
-  const { storeName, bio, faviconUrl } = await getStoreSettings();
+  const { storeName, bio, faviconUrl, theme } = await getStoreSettings();
+  // iPhones show see-through parts as black, so fill them in.
+  const { background } = theme[theme.mode];
 
   return {
     metadataBase: process.env.BETTER_AUTH_URL,
@@ -31,7 +34,13 @@ export async function generateMetadata() {
       template: `%s — ${storeName}`,
     },
     description: bio || `Browse ${storeName} and order directly on WhatsApp.`,
-    icons: { icon: faviconUrl || "/favicon.ico", apple: "/apple-icon.png" },
+    icons: {
+      icon: faviconUrl || "/favicon.ico",
+      apple:
+        appIconUrl(faviconUrl, 180, { background }) ||
+        faviconUrl ||
+        "/apple-icon.png",
+    },
     openGraph: { type: "website", siteName: storeName },
   };
 }
